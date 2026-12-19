@@ -19,8 +19,8 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import org.slf4j.LoggerFactory;
 
 /**
- * Behaviour of a client that was started as a guest. It loads with a hidden window, waits for the
- * host's order, joins and only then shows itself. It quits when the host closes the pipe.
+ * Behaviour of a client that was started as a guest. It loads with a hidden window and waits for the
+ * host's order, then shows itself and joins. It quits when the host closes the pipe.
  */
 public final class GuestClient {
 	private static final int TICKS_BEFORE_CONNECT = 5;
@@ -76,6 +76,13 @@ public final class GuestClient {
 			return;
 		}
 
+		// Once ordered to join, show up at once: loading takes a while and player 2 should see it.
+		if (order != null && !shown) {
+			shown = true;
+			minecraft.getWindow().show();
+			SplitWindow.place(minecraft, order.area());
+		}
+
 		if (!minecraft.isGameLoadFinished() || minecraft.gui.overlay() != null) {
 			return;
 		}
@@ -103,10 +110,6 @@ public final class GuestClient {
 				connecting = true;
 				connect(minecraft, join.port());
 			}
-		} else if (connecting && !shown && minecraft.level != null && minecraft.player != null) {
-			shown = true;
-			minecraft.getWindow().show();
-			SplitWindow.place(minecraft, join.area());
 		} else if (connecting && minecraft.gui.screen() instanceof DisconnectedScreen) {
 			minecraft.stop();
 		}

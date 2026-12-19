@@ -20,27 +20,36 @@ class JoinLogicTest {
 	}
 
 	@Test
-	void startOnAnotherControllerJoins() {
+	void withoutControllerSupportEveryControllerCanJoin() {
 		PadOwner owner = new PadOwner();
-		assertEquals(PadOwner.Press.HOST, owner.press("one", false));
-		assertEquals(PadOwner.Press.HOST, owner.press("one", true));
-		assertEquals(PadOwner.Press.JOIN, owner.press("two", true));
-		assertEquals("one", owner.hostPad());
-	}
-
-	@Test
-	void startJoinsWhenTheHostUsesTheKeyboard() {
-		PadOwner owner = new PadOwner();
-		owner.keyboardUsed();
-		assertEquals(PadOwner.Press.JOIN, owner.press("one", true));
+		assertEquals(PadOwner.Press.HOST, owner.press("one", false, false));
+		assertEquals(PadOwner.Press.JOIN, owner.press("one", true, false));
 		assertNull(owner.hostPad());
 	}
 
 	@Test
-	void controllerOnlyHostKeepsItsStartButton() {
+	void startOnAnotherControllerJoins() {
 		PadOwner owner = new PadOwner();
-		assertEquals(PadOwner.Press.HOST, owner.press("one", true));
+		assertEquals(PadOwner.Press.HOST, owner.press("one", false, true));
+		assertEquals(PadOwner.Press.HOST, owner.press("one", true, true));
+		assertEquals(PadOwner.Press.JOIN, owner.press("two", true, true));
 		assertEquals("one", owner.hostPad());
+	}
+
+	@Test
+	void startOnAnUntouchedControllerJoins() {
+		PadOwner owner = new PadOwner();
+		assertEquals(PadOwner.Press.JOIN, owner.press("one", true, true));
+		assertNull(owner.hostPad());
+	}
+
+	@Test
+	void walkingWithTheKeyboardGivesTheControllerFree() {
+		PadOwner owner = new PadOwner();
+		owner.press("one", false, true);
+		owner.keyboardUsed();
+		assertNull(owner.hostPad());
+		assertEquals(PadOwner.Press.JOIN, owner.press("one", true, true));
 	}
 
 	@Test

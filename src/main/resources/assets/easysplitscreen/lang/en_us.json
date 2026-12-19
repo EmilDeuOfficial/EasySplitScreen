@@ -30,5 +30,6 @@
   "easysplitscreen.lobby.join_new": "Join with new name",
   "easysplitscreen.lobby.choose": "A: join   B: cancel",
   "easysplitscreen.lobby.keys": "A: letter  X: delete  Y: case  START: join",
-  "easysplitscreen.lobby.joining": "%s is joining..."
+  "easysplitscreen.lobby.joining": "%s is joining... %s s",
+  "easysplitscreen.lobby.no_controlify": "Controlify is missing: player 2 gets no controller"
 }

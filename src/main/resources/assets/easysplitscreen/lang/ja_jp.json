@@ -30,5 +30,6 @@
   "easysplitscreen.lobby.join_new": "新しい名前で参加",
   "easysplitscreen.lobby.choose": "A: 参加   B: キャンセル",
   "easysplitscreen.lobby.keys": "A: 入力  X: 削除  Y: 大小  START: 参加",
-  "easysplitscreen.lobby.joining": "%sが参加しています..."
+  "easysplitscreen.lobby.joining": "%sが参加しています... %s秒",
+  "easysplitscreen.lobby.no_controlify": "Controlifyがないため、プレイヤー2はコントローラーを使えません"
 }

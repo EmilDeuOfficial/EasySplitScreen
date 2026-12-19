@@ -2,7 +2,7 @@ package de.emilo.easysplitscreen.join;
 
 /**
  * Decides which controller belongs to the host and when a button press asks to join, as on consoles:
- * the start button of any controller player 1 is not using lets player 2 in.
+ * the start button of any controller player 1 is not playing with lets player 2 in.
  */
 public final class PadOwner {
 	public enum Press {
@@ -10,32 +10,35 @@ public final class PadOwner {
 	}
 
 	private String hostPad;
-	private boolean keyboardUsed;
 
 	public String hostPad() {
 		return hostPad;
 	}
 
+	/** Player 1 moved with the keyboard, so no controller is theirs for now. */
 	public void keyboardUsed() {
-		keyboardUsed = true;
+		hostPad = null;
 	}
 
 	public void reset() {
 		hostPad = null;
-		keyboardUsed = false;
 	}
 
-	/** Call for every new button press or stick movement. */
-	public Press press(String pad, boolean startButton) {
+	/**
+	 * Call for every new button press or stick movement.
+	 *
+	 * @param playable whether player 1 can play with a controller at all, which needs controller support
+	 */
+	public Press press(String pad, boolean startButton, boolean playable) {
 		if (pad.equals(hostPad)) {
 			return Press.HOST;
 		}
 
-		if (startButton && (hostPad != null || keyboardUsed)) {
+		if (startButton) {
 			return Press.JOIN;
 		}
 
-		if (hostPad == null) {
+		if (playable && hostPad == null) {
 			hostPad = pad;
 		}
 

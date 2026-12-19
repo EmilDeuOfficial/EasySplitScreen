@@ -30,5 +30,6 @@
   "easysplitscreen.lobby.join_new": "Войти с новым именем",
   "easysplitscreen.lobby.choose": "A: войти   B: отмена",
   "easysplitscreen.lobby.keys": "A: буква  X: стереть  Y: регистр  START: войти",
-  "easysplitscreen.lobby.joining": "%s входит..."
+  "easysplitscreen.lobby.joining": "%s входит... %s с",
+  "easysplitscreen.lobby.no_controlify": "Нет Controlify: у игрока 2 не будет геймпада"
 }

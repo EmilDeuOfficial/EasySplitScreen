@@ -13,6 +13,7 @@ import org.lwjgl.sdl.SDLGamepad;
 import org.lwjgl.sdl.SDLHints;
 import org.lwjgl.sdl.SDLInit;
 import org.lwjgl.sdl.SDLStdinc;
+import org.slf4j.LoggerFactory;
 
 /**
  * Reads controller buttons through the SDL that the game ships, only to notice players joining and to
@@ -165,6 +166,7 @@ final class Pads {
 						SDLGamepad.SDL_GetGamepadProductForID(id) & 0xFFFF, SDLGamepad.SDL_GetGamepadSerial(handle)),
 						connected());
 				OPEN.put(id, pad);
+				LoggerFactory.getLogger("easysplitscreen").info("Controller connected: {}", pad.uid);
 			}
 		}
 

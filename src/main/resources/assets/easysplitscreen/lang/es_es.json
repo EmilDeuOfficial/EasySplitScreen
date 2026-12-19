@@ -30,5 +30,6 @@
   "easysplitscreen.lobby.join_new": "Unirse con nombre nuevo",
   "easysplitscreen.lobby.choose": "A: unirse   B: cancelar",
   "easysplitscreen.lobby.keys": "A: letra  X: borrar  Y: mayús.  START: unirse",
-  "easysplitscreen.lobby.joining": "%s se está uniendo..."
+  "easysplitscreen.lobby.joining": "%s se está uniendo... %s s",
+  "easysplitscreen.lobby.no_controlify": "Falta Controlify: el jugador 2 no tendrá mando"
 }

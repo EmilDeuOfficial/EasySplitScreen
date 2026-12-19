@@ -30,5 +30,6 @@
   "easysplitscreen.lobby.join_new": "使用新名称加入",
   "easysplitscreen.lobby.choose": "A：加入   B：取消",
   "easysplitscreen.lobby.keys": "A：输入  X：删除  Y：大小写  START：加入",
-  "easysplitscreen.lobby.joining": "%s 正在加入..."
+  "easysplitscreen.lobby.joining": "%s 正在加入... %s 秒",
+  "easysplitscreen.lobby.no_controlify": "缺少 Controlify：玩家2无法使用手柄"
 }

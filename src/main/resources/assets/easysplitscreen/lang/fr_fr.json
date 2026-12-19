@@ -30,5 +30,6 @@
   "easysplitscreen.lobby.join_new": "Rejoindre avec un nouveau nom",
   "easysplitscreen.lobby.choose": "A : rejoindre   B : annuler",
   "easysplitscreen.lobby.keys": "A : lettre  X : effacer  Y : casse  START : rejoindre",
-  "easysplitscreen.lobby.joining": "%s rejoint la partie..."
+  "easysplitscreen.lobby.joining": "%s rejoint la partie... %s s",
+  "easysplitscreen.lobby.no_controlify": "Controlify manque : le joueur 2 n'aura pas de manette"
 }

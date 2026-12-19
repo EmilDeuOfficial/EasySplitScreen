@@ -1,5 +1,6 @@
 package de.emilo.easysplitscreen.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import de.emilo.easysplitscreen.guest.SplitConfig;
 import de.emilo.easysplitscreen.join.JoinMenu;
 import de.emilo.easysplitscreen.join.PadOwner;
@@ -13,6 +14,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Lets player 2 join like on a console: the start button of a free controller opens a name picker on
@@ -21,12 +24,12 @@ import net.minecraft.resources.Identifier;
 final class Lobby {
 	private static final int PREPARE_AFTER_TICKS = 20 * 8;
 
+	private static final Logger LOGGER = LoggerFactory.getLogger("easysplitscreen");
 	private static final PadOwner OWNER = new PadOwner();
 	private static JoinMenu menu;
 	private static String joiningPad;
 	private static int menuTicks;
 	private static int worldTicks;
-	private static double mouseX;
 	private static boolean preparedOnce;
 
 	private Lobby() {
@@ -53,14 +56,12 @@ final class Lobby {
 
 		worldTicks++;
 
-		// Entering a world with the mouse or moving it counts as playing with keyboard and mouse.
-		double x = minecraft.mouseHandler.getScaledXPos(minecraft.getWindow());
-
-		if ((worldTicks > 1 && x != mouseX) || minecraft.options.keyUp.isDown()) {
+		// Read the keys themselves: Controlify presses the game's key bindings for its controller.
+		if (InputConstants.isKeyDown(InputConstants.KEY_W) || InputConstants.isKeyDown(InputConstants.KEY_A)
+				|| InputConstants.isKeyDown(InputConstants.KEY_S) || InputConstants.isKeyDown(InputConstants.KEY_D)
+				|| InputConstants.isKeyDown(InputConstants.KEY_SPACE)) {
 			OWNER.keyboardUsed();
 		}
-
-		mouseX = x;
 
 		for (Pads.Press press : presses) {
 			handle(minecraft, press);
@@ -116,8 +117,9 @@ final class Lobby {
 					}
 				}
 			}
-		} else if (OWNER.press(press.pad(), press.key() == JoinMenu.Key.START) == PadOwner.Press.JOIN
+		} else if (OWNER.press(press.pad(), press.key() == JoinMenu.Key.START, ControlifyBridge.available()) == PadOwner.Press.JOIN
 				&& !HostSession.isActive()) {
+			LOGGER.info("Controller {} asks to join", press.pad());
 			joiningPad = press.pad();
 			menu = new JoinMenu(Settings.get().profiles());
 			menuTicks = 0;
@@ -131,7 +133,8 @@ final class Lobby {
 
 		if (menu == null) {
 			if (HostSession.isJoining()) {
-				String text = Component.translatable("easysplitscreen.lobby.joining", Settings.get().guestName()).getString();
+				String text = Component.translatable("easysplitscreen.lobby.joining", Settings.get().guestName(),
+						HostSession.joiningSeconds()).getString();
 				panel(graphics, font, (graphics.guiWidth() - font.width(text)) / 2 - 6, 8, font.width(text) + 12, 16);
 				graphics.text(font, text, (graphics.guiWidth() - font.width(text)) / 2, 12, 0xFFFFFFFF);
 			}
@@ -140,7 +143,8 @@ final class Lobby {
 		}
 
 		int width = 220;
-		int height = menu.typing() ? 108 : 40 + (menu.profiles().size() + 1) * 12;
+		int warning = ControlifyBridge.available() ? 0 : 12;
+		int height = warning + (menu.typing() ? 108 : 40 + (menu.profiles().size() + 1) * 12);
 		int x = (graphics.guiWidth() - width) / 2;
 		int y = (graphics.guiHeight() - height) / 2;
 
@@ -161,6 +165,11 @@ final class Lobby {
 
 				graphics.text(font, text, x + 8, top, 0xFFFFFFFF);
 			}
+		}
+
+		if (warning > 0) {
+			graphics.text(font, Component.translatable("easysplitscreen.lobby.no_controlify").getString(), x + 8, y + height - 24,
+					0xFFFF6B6B);
 		}
 
 		graphics.text(font, Component.translatable(menu.typing() ? "easysplitscreen.lobby.keys" : "easysplitscreen.lobby.choose")

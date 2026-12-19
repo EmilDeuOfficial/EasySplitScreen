@@ -100,7 +100,8 @@ final class DevTest {
 					// Player 1 uses the first controller.
 					host.press(SDLGamepad.SDL_GAMEPAD_BUTTON_NORTH);
 				} else if (ticks == 40) {
-					guest = new DevPad(2);
+					// Without controller support in the game, the one controller there is joins as player 2.
+					guest = FabricLoader.getInstance().isModLoaded("controlify") ? new DevPad(2) : host;
 				} else if (ticks > 20 * 60) {
 					guest.press(SDLGamepad.SDL_GAMEPAD_BUTTON_START);
 					next();

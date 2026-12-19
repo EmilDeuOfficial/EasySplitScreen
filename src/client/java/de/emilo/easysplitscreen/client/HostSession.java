@@ -47,7 +47,6 @@ final class HostSession {
 	private static State state = State.IDLE;
 	private static Process guest;
 	private static String guestName;
-	private static ScreenArea hostArea;
 	private static int ticks;
 	private static long joinStarted;
 
@@ -163,7 +162,8 @@ final class HostSession {
 			}
 
 			ScreenArea screen = SplitWindow.screen(minecraft);
-			hostArea = config.layout().host(screen);
+			SplitOptions.apply(minecraft);
+			SplitWindow.place(minecraft, config.layout().host(screen));
 			GuestAccess.setGuestName(name);
 			JoinOrder order = new JoinOrder(port, GuestAccess.TICKETS.issue(name), config.layout().guest(screen),
 					config.fpsLimit(), pad);
@@ -197,7 +197,11 @@ final class HostSession {
 		LOGGER.info("Started second client for {} (pid {})", name, process.pid());
 	}
 
-	/** Splits the screen as soon as player 2 has arrived. */
+	static long joiningSeconds() {
+		return (System.currentTimeMillis() - joinStarted) / 1000;
+	}
+
+	/** Notices when player 2 has arrived. */
 	static void tick(Minecraft minecraft) {
 		IntegratedServer server = minecraft.getSingleplayerServer();
 
@@ -207,8 +211,6 @@ final class HostSession {
 
 		if (server.getPlayerList().getPlayerByName(guestName) != null) {
 			state = State.SPLIT;
-			SplitOptions.apply(minecraft);
-			SplitWindow.place(minecraft, hostArea);
 			LOGGER.info("{} joined after {} ms", guestName, System.currentTimeMillis() - joinStarted);
 		} else if (++ticks > JOIN_TIMEOUT_TICKS) {
 			discard();
