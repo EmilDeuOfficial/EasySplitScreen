@@ -37,7 +37,7 @@ public class SettingsScreen extends Screen {
 		layout.addTitleHeader(title, font);
 		LinearLayout rows = layout.addToContents(LinearLayout.vertical().spacing(4));
 
-		if (GuestAccess.ownTicket() != null) {
+		if (GuestAccess.isGuest()) {
 			rows.addChild(new StringWidget(Component.translatable("easysplitscreen.settings.guest"), font));
 		} else {
 			addOptions(rows);
@@ -56,28 +56,33 @@ public class SettingsScreen extends Screen {
 						"easysplitscreen.settings.layout." + value.name().toLowerCase(Locale.ROOT)), config.layout())
 				.withValues(SplitLayout.STACKED, SplitLayout.SIDE_BY_SIDE)
 				.create(0, 0, WIDTH, 20, Component.translatable("easysplitscreen.settings.layout"),
-						(button, value) -> update(value, Settings.get().guestMemoryMb(), Settings.get().fpsLimit())));
+						(button, value) -> Settings.set(Settings.get().withLayout(value))));
 
 		rows.addChild(new StringWidget(Component.translatable("easysplitscreen.settings.name"), font));
 		EditBox box = new EditBox(font, WIDTH, 20, Component.translatable("easysplitscreen.settings.name"));
 		box.setMaxLength(16);
 		box.setValue(name);
 		box.setResponder(value -> {
+			// Keeps the last valid name while the player is still typing.
 			name = value;
-			update(Settings.get().layout(), Settings.get().guestMemoryMb(), Settings.get().fpsLimit());
 		});
 		rows.addChild(box);
 
 		rows.addChild(steps("easysplitscreen.settings.memory", MEMORY_STEPS, config.guestMemoryMb(),
 				value -> value == 0 ? Component.translatable("easysplitscreen.settings.auto") : Component.literal(value + " MB"),
-				value -> update(Settings.get().layout(), value, Settings.get().fpsLimit())));
+				value -> Settings.set(Settings.get().withMemory(value))));
 
 		rows.addChild(steps("easysplitscreen.settings.fps", FPS_STEPS, config.fpsLimit(),
 				value -> value == SplitConfig.UNLIMITED_FPS
 						? Component.translatable("options.framerateLimit.max") : Component.literal(value.toString()),
-				value -> update(Settings.get().layout(), Settings.get().guestMemoryMb(), value)));
+				value -> Settings.set(Settings.get().withFpsLimit(value))));
 
-		rows.addChild(new StringWidget(Component.translatable("easysplitscreen.settings.next_start"), font));
+		rows.addChild(CycleButton
+				.builder((SplitConfig.Prepare value) -> Component.translatable(
+						"easysplitscreen.settings.prepare." + value.name().toLowerCase(Locale.ROOT)), config.prepare())
+				.withValues(SplitConfig.Prepare.values())
+				.create(0, 0, WIDTH, 20, Component.translatable("easysplitscreen.settings.prepare"),
+						(button, value) -> Settings.set(Settings.get().withPrepare(value))));
 	}
 
 	private static AbstractWidget steps(String key, List<Integer> values, int current,
@@ -87,10 +92,11 @@ public class SettingsScreen extends Screen {
 				.create(0, 0, WIDTH, 20, Component.translatable(key), (button, value) -> onChange.accept(value));
 	}
 
-	/** Keeps the last valid name while the player is still typing. */
-	private void update(SplitLayout splitLayout, int memoryMb, int fpsLimit) {
-		String guestName = PlayerNames.isValid(name) ? name : Settings.get().guestName();
-		Settings.set(new SplitConfig(splitLayout, guestName, memoryMb, fpsLimit));
+	@Override
+	public void removed() {
+		if (PlayerNames.isValid(name) && !name.equals(Settings.get().guestName())) {
+			Settings.set(Settings.get().withGuest(name));
+		}
 	}
 
 	@Override

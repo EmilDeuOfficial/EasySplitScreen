@@ -14,13 +14,16 @@ No second account needed. Sodium and Iris keep working for both players.
 
 ---
 
-> Early prototype. Controller assignment for two players is not finished yet.
+> Early prototype. Not yet tested with two physical controllers.
 
 ---
 
 ### Features
 
-- **One click from the pause menu** - the second game starts, joins your world and both windows arrange themselves
+- **Join like on consoles** - press Options (Start) on a free controller, pick a name, done
+- **Or use the pause menu** - the second game joins your world on its own and both windows arrange themselves
+- **Quick joining** - player 2 can be loaded in the background while you play
+- **One controller per player** - handled through Controlify
 - **Top and bottom, like on consoles** - side by side can be selected instead
 - **No second account** - choose a name for player 2
 - **Separate settings** - player 2 has an own game folder, so mods, HUD and shaders are configured independently
@@ -37,9 +40,25 @@ layout=STACKED
 guestName=Player2
 guestMemoryMb=0
 fpsLimit=60
+prepare=AUTO
+profiles=Player2
 ```
 
 `layout` is `STACKED` or `SIDE_BY_SIDE`. A memory value of `0` picks the amount automatically.
+`prepare` is `AUTO` (load player 2 in the background when a controller is free), `ALWAYS` or `OFF`.
+A waiting player 2 uses roughly 1.5 GB of memory. `profiles` holds the names offered when joining.
+
+### Joining
+
+| Controller | Name picker |
+|---|---|
+| Options / Start | Open (on a controller player 1 is not using) |
+| D-pad or left stick | Move |
+| A / Cross | Choose |
+| B / Circle | Back |
+| X / Square | Delete a letter |
+| Y / Triangle | Upper or lower case |
+| Options / Start | Confirm a typed name |
 
 ---
 
@@ -53,7 +72,7 @@ None. This is a client mod and works only in your own singleplayer world.
 
 | Command | Description |
 |---|---|
-| `/splitscreen on` | Start split screen |
+| `/splitscreen on` | Open the name picker |
 | `/splitscreen off` | Stop split screen |
 | `/splitscreen status` | Show whether it is running and the current settings |
 | `/splitscreen reload` | Read the settings file again |
@@ -71,6 +90,7 @@ Alias: `/ess`
 | Fabric API | Latest for 26.4 |
 | Java | 25+ |
 | Mod Menu | Optional, for the settings screen |
+| Controlify and YACL | Needed to play with controllers |
 | Sodium, Iris | Optional, recommended |
 
 > **Forge, NeoForge and Quilt are not supported.** A signed in Minecraft account is required to start split screen.

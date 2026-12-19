@@ -1,8 +1,12 @@
 package de.emilo.easysplitscreen.client;
 
-import de.emilo.easysplitscreen.guest.ScreenArea;
-import de.emilo.easysplitscreen.guest.SplitConfig;
-import java.util.Arrays;
+import de.emilo.easysplitscreen.guest.GuestAccess;
+import de.emilo.easysplitscreen.join.JoinOrder;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.lang.management.ManagementFactory;
+import java.nio.charset.StandardCharsets;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -12,42 +16,100 @@ import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import org.slf4j.LoggerFactory;
 
-/** Behaviour of a client that was started as a guest: join the host and quit with it. */
-final class GuestClient {
+/**
+ * Behaviour of a client that was started as a guest. It loads with a hidden window, waits for the
+ * host's order, joins and only then shows itself. It quits when the host closes the pipe.
+ */
+public final class GuestClient {
+	private static final int TICKS_BEFORE_CONNECT = 5;
+
+	private static volatile JoinOrder order;
+	private static volatile boolean hostGone;
+
+	private static boolean loaded;
+	private static boolean prepared;
 	private static boolean connecting;
+	private static boolean shown;
+	private static int ticks;
 
 	private GuestClient() {
 	}
 
+	/** True while this is a guest that has not shown its window yet. */
+	public static boolean hidden() {
+		return GuestAccess.isGuest() && !shown;
+	}
+
 	static void init() {
-		int port = Integer.parseInt(System.getenv(GuestLauncher.PORT_ENV));
-		int[] area = Arrays.stream(System.getenv(GuestLauncher.AREA_ENV).split(",")).mapToInt(Integer::parseInt).toArray();
-		long hostPid = Long.parseLong(System.getenv(GuestLauncher.HOST_PID_ENV));
-		// The host's current setting wins over the copy in the guest directory.
-		SplitConfig config = Settings.get();
-		Settings.override(new SplitConfig(config.layout(), config.guestName(), config.guestMemoryMb(),
-				Integer.parseInt(System.getenv(GuestLauncher.FPS_ENV))));
+		Thread reader = new Thread(GuestClient::readHost, "EasySplitScreen host pipe");
+		reader.setDaemon(true);
+		reader.start();
 
-		ClientLifecycleEvents.CLIENT_STARTED.register(minecraft -> {
-			SplitOptions.apply(minecraft);
-			SplitWindow.place(minecraft, new ScreenArea(area[0], area[1], area[2], area[3]));
-			ProcessHandle.of(hostPid).ifPresentOrElse(
-					host -> host.onExit().thenRun(() -> minecraft.execute(minecraft::stop)),
-					minecraft::stop);
-		});
-
-		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
-			if (!connecting && minecraft.isGameLoadFinished() && minecraft.gui.overlay() == null
-					&& minecraft.gui.screen() instanceof TitleScreen) {
-				connecting = true;
-				connect(minecraft, port);
-			} else if (connecting && minecraft.gui.screen() instanceof DisconnectedScreen) {
-				minecraft.stop();
-			}
-		});
-
+		// VSync would slow down loading behind a hidden window.
+		ClientLifecycleEvents.CLIENT_STARTED.register(SplitOptions::apply);
+		ClientTickEvents.END_CLIENT_TICK.register(GuestClient::tick);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, minecraft) -> minecraft.execute(minecraft::stop));
+	}
+
+	private static void readHost() {
+		try (BufferedReader input = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
+			for (String line = input.readLine(); line != null; line = input.readLine()) {
+				JoinOrder received = JoinOrder.parse(line);
+
+				if (received != null) {
+					GuestAccess.setOwnTicket(received.ticket());
+					order = received;
+				}
+			}
+		} catch (IOException e) {
+			LoggerFactory.getLogger("easysplitscreen").warn("Lost the pipe to the host", e);
+		}
+
+		hostGone = true;
+	}
+
+	private static void tick(Minecraft minecraft) {
+		if (hostGone) {
+			minecraft.stop();
+			return;
+		}
+
+		if (!minecraft.isGameLoadFinished() || minecraft.gui.overlay() != null) {
+			return;
+		}
+
+		if (!loaded) {
+			loaded = true;
+			LoggerFactory.getLogger("easysplitscreen").info("Ready to join after {} ms",
+					ManagementFactory.getRuntimeMXBean().getUptime());
+		}
+
+		JoinOrder join = order;
+
+		if (join == null) {
+			return;
+		}
+
+		if (!prepared) {
+			prepared = true;
+			Settings.override(Settings.get().withFpsLimit(join.fpsLimit()));
+			SplitOptions.apply(minecraft);
+			ControlifyBridge.useInGuest(join.pad());
+		} else if (!connecting && minecraft.level == null) {
+			// Any screen will do: other mods replace the title screen or put their own in front.
+			if (++ticks >= TICKS_BEFORE_CONNECT) {
+				connecting = true;
+				connect(minecraft, join.port());
+			}
+		} else if (connecting && !shown && minecraft.level != null && minecraft.player != null) {
+			shown = true;
+			minecraft.getWindow().show();
+			SplitWindow.place(minecraft, join.area());
+		} else if (connecting && minecraft.gui.screen() instanceof DisconnectedScreen) {
+			minecraft.stop();
+		}
 	}
 
 	private static void connect(Minecraft minecraft, int port) {

@@ -5,19 +5,59 @@ import java.io.Reader;
 import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Properties;
 
 /**
  * The mod's own settings, stored in {@code config/easysplitscreen.properties}.
  *
+ * @param guestName the name used last
  * @param guestMemoryMb memory of the second client, 0 picks it from the free memory
  * @param fpsLimit frame rate limit of both clients while the screen is split
+ * @param prepare when to start the second client in the background so that joining is quick
+ * @param profiles names offered when joining
  */
-public record SplitConfig(SplitLayout layout, String guestName, int guestMemoryMb, int fpsLimit) {
-	public static final SplitConfig DEFAULT = new SplitConfig(SplitLayout.STACKED, "Player2", 0, 60);
+public record SplitConfig(SplitLayout layout, String guestName, int guestMemoryMb, int fpsLimit, Prepare prepare,
+		List<String> profiles) {
+	public enum Prepare {
+		/** When a controller is free for a second player. */
+		AUTO, ALWAYS, OFF
+	}
+
+	public static final SplitConfig DEFAULT = new SplitConfig(SplitLayout.STACKED, "Player2", 0, 60, Prepare.AUTO,
+			List.of("Player2"));
 
 	/** Minecraft treats this limit as unlimited. */
 	public static final int UNLIMITED_FPS = 260;
+
+	private static final int MAX_PROFILES = 8;
+
+	public SplitConfig withLayout(SplitLayout value) {
+		return new SplitConfig(value, guestName, guestMemoryMb, fpsLimit, prepare, profiles);
+	}
+
+	public SplitConfig withMemory(int value) {
+		return new SplitConfig(layout, guestName, value, fpsLimit, prepare, profiles);
+	}
+
+	public SplitConfig withFpsLimit(int value) {
+		return new SplitConfig(layout, guestName, guestMemoryMb, value, prepare, profiles);
+	}
+
+	public SplitConfig withPrepare(Prepare value) {
+		return new SplitConfig(layout, guestName, guestMemoryMb, fpsLimit, value, profiles);
+	}
+
+	/** Remembers the name and moves it to the front of the list. */
+	public SplitConfig withGuest(String name) {
+		List<String> names = new ArrayList<>(profiles);
+		names.removeIf(name::equalsIgnoreCase);
+		names.addFirst(name);
+		return new SplitConfig(layout, name, guestMemoryMb, fpsLimit, prepare,
+				List.copyOf(names.subList(0, Math.min(names.size(), MAX_PROFILES))));
+	}
 
 	public static SplitConfig load(Path file) throws IOException {
 		if (!Files.exists(file)) {
@@ -33,11 +73,17 @@ public record SplitConfig(SplitLayout layout, String guestName, int guestMemoryM
 		String name = properties.getProperty("guestName");
 		int memory = number(properties, "guestMemoryMb", DEFAULT.guestMemoryMb);
 		int fps = number(properties, "fpsLimit", DEFAULT.fpsLimit);
+		List<String> names = Arrays.stream(properties.getProperty("profiles", "").split(","))
+				.filter(PlayerNames::isValid).limit(MAX_PROFILES).toList();
 
-		return new SplitConfig(layout(properties.getProperty("layout")),
+		SplitConfig config = new SplitConfig(option(SplitLayout.values(), properties.getProperty("layout"), DEFAULT.layout),
 				PlayerNames.isValid(name) ? name : DEFAULT.guestName,
 				memory == 0 || (memory >= 1024 && memory <= 16384) ? memory : DEFAULT.guestMemoryMb,
-				fps >= 30 && fps <= UNLIMITED_FPS ? fps : DEFAULT.fpsLimit);
+				fps >= 30 && fps <= UNLIMITED_FPS ? fps : DEFAULT.fpsLimit,
+				option(Prepare.values(), properties.getProperty("prepare"), DEFAULT.prepare),
+				names);
+
+		return names.isEmpty() ? config.withGuest(config.guestName) : config;
 	}
 
 	public void save(Path file) throws IOException {
@@ -46,6 +92,8 @@ public record SplitConfig(SplitLayout layout, String guestName, int guestMemoryM
 		properties.setProperty("guestName", guestName);
 		properties.setProperty("guestMemoryMb", Integer.toString(guestMemoryMb));
 		properties.setProperty("fpsLimit", Integer.toString(fpsLimit));
+		properties.setProperty("prepare", prepare.name());
+		properties.setProperty("profiles", String.join(",", profiles));
 		Files.createDirectories(file.toAbsolutePath().getParent());
 
 		try (Writer writer = Files.newBufferedWriter(file)) {
@@ -53,14 +101,14 @@ public record SplitConfig(SplitLayout layout, String guestName, int guestMemoryM
 		}
 	}
 
-	private static SplitLayout layout(String value) {
-		for (SplitLayout layout : SplitLayout.values()) {
-			if (layout.name().equalsIgnoreCase(value)) {
-				return layout;
+	private static <E extends Enum<E>> E option(E[] values, String value, E fallback) {
+		for (E candidate : values) {
+			if (candidate.name().equalsIgnoreCase(value)) {
+				return candidate;
 			}
 		}
 
-		return DEFAULT.layout;
+		return fallback;
 	}
 
 	private static int number(Properties properties, String key, int fallback) {

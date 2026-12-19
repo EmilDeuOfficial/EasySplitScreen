@@ -3,7 +3,6 @@ package de.emilo.easysplitscreen.client;
 import com.sun.management.OperatingSystemMXBean;
 import de.emilo.easysplitscreen.guest.GuestAccess;
 import de.emilo.easysplitscreen.guest.GuestCommand;
-import de.emilo.easysplitscreen.guest.ScreenArea;
 import java.io.File;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
@@ -17,18 +16,13 @@ import java.util.stream.Collectors;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 
-/** Starts a second client from the data of the running one. */
+/** Starts a second client from the data of the running one. It waits for an order on its input. */
 final class GuestLauncher {
-	static final String PORT_ENV = "EASYSPLIT_PORT";
-	static final String HOST_PID_ENV = "EASYSPLIT_HOST_PID";
-	static final String AREA_ENV = "EASYSPLIT_AREA";
-	static final String FPS_ENV = "EASYSPLIT_FPS";
-
 	private GuestLauncher() {
 	}
 
-	static Process start(Minecraft minecraft, String name, Path guestDir, String ticket, int port, int memoryMb,
-			ScreenArea area, Map<String, String> extraEnv) throws IOException {
+	static Process start(Minecraft minecraft, String name, Path guestDir, int memoryMb, Map<String, String> extraEnv)
+			throws IOException {
 		List<String> jvmArgs = new ArrayList<>(ManagementFactory.getRuntimeMXBean().getInputArguments());
 		addRuntimeProperties(jvmArgs);
 
@@ -52,10 +46,7 @@ final class GuestLauncher {
 				.redirectOutput(guestDir.resolve("easysplitscreen-guest.log").toFile());
 
 		Map<String, String> env = builder.environment();
-		env.put(GuestAccess.TICKET_ENV, ticket);
-		env.put(PORT_ENV, Integer.toString(port));
-		env.put(HOST_PID_ENV, Long.toString(ProcessHandle.current().pid()));
-		env.put(AREA_ENV, area.x() + "," + area.y() + "," + area.width() + "," + area.height());
+		env.put(GuestAccess.GUEST_ENV, "1");
 		env.putAll(extraEnv);
 
 		return builder.start();

@@ -7,7 +7,6 @@
   "easysplitscreen.settings.memory": "Memoria del jugador 2",
   "easysplitscreen.settings.auto": "Automática",
   "easysplitscreen.settings.fps": "Límite de FPS",
-  "easysplitscreen.settings.next_start": "Se aplica la próxima vez que inicies la pantalla dividida.",
   "easysplitscreen.settings.guest": "El jugador 1 cambia estos ajustes.",
   "easysplitscreen.button.start": "Pantalla dividida",
   "easysplitscreen.button.stop": "Cerrar pantalla dividida",
@@ -21,5 +20,15 @@
   "easysplitscreen.command.reloaded": "Ajustes recargados.",
   "easysplitscreen.command.status.running": "La pantalla dividida está activa.",
   "easysplitscreen.command.status.stopped": "La pantalla dividida no está activa.",
-  "easysplitscreen.command.status.settings": "Jugador 2: %s, disposición: %s, límite de FPS: %s"
+  "easysplitscreen.command.status.settings": "Jugador 2: %s, disposición: %s, límite de FPS: %s",
+  "easysplitscreen.settings.prepare": "Precargar jugador 2",
+  "easysplitscreen.settings.prepare.auto": "Con un mando libre",
+  "easysplitscreen.settings.prepare.always": "Siempre",
+  "easysplitscreen.settings.prepare.off": "Desactivado",
+  "easysplitscreen.lobby.title": "Jugador 2: elige un nombre",
+  "easysplitscreen.lobby.new": "Nombre nuevo",
+  "easysplitscreen.lobby.join_new": "Unirse con nombre nuevo",
+  "easysplitscreen.lobby.choose": "A: unirse   B: cancelar",
+  "easysplitscreen.lobby.keys": "A: letra  X: borrar  Y: mayús.  START: unirse",
+  "easysplitscreen.lobby.joining": "%s se está uniendo..."
 }

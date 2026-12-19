@@ -5,7 +5,6 @@ import de.emilo.easysplitscreen.guest.GuestAccess;
 import de.emilo.easysplitscreen.guest.SplitConfig;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -22,7 +21,7 @@ public class EasySplitScreenClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		boolean development = FabricLoader.getInstance().isDevelopmentEnvironment();
 
-		if (GuestAccess.ownTicket() != null) {
+		if (GuestAccess.isGuest()) {
 			GuestClient.init();
 
 			if (development) {
@@ -32,6 +31,8 @@ public class EasySplitScreenClient implements ClientModInitializer {
 			return;
 		}
 
+		Lobby.init();
+
 		ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> {
 			if (!(screen instanceof PauseScreen pause) || !pause.showsPauseMenu() || minecraft.getSingleplayerServer() == null) {
 				return;
@@ -39,12 +40,11 @@ public class EasySplitScreenClient implements ClientModInitializer {
 
 			String key = HostSession.isActive() ? "easysplitscreen.button.stop" : "easysplitscreen.button.start";
 			Screens.getWidgets(screen).add(Button.builder(Component.translatable(key), button -> {
-				minecraft.gui.setScreen(null);
-
 				if (HostSession.isActive()) {
+					minecraft.gui.setScreen(null);
 					HostSession.stop(minecraft);
 				} else {
-					HostSession.start(minecraft, Map.of(), null);
+					minecraft.gui.setScreen(new JoinScreen());
 				}
 			}).bounds(8, 8, 120, 20).build());
 		});
@@ -67,11 +67,12 @@ public class EasySplitScreenClient implements ClientModInitializer {
 				() -> {
 					Minecraft minecraft = Minecraft.getInstance();
 
-					if (minecraft.getSingleplayerServer() == null) {
+					if (minecraft.getSingleplayerServer() == null || HostSession.isActive()) {
 						return false;
 					}
 
-					HostSession.start(minecraft, Map.of(), null);
+					// The chat closes after the command; open the picker once it has.
+					minecraft.schedule(() -> minecraft.gui.setScreen(new JoinScreen()));
 					return true;
 				},
 				() -> {

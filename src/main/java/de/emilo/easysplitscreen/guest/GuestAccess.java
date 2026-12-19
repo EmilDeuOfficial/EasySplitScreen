@@ -2,14 +2,15 @@ package de.emilo.easysplitscreen.guest;
 
 /** State shared between the client code and the login mixins. */
 public final class GuestAccess {
-	/** Environment variable that hands the join ticket to the guest process. */
-	public static final String TICKET_ENV = "EASYSPLIT_TICKET";
+	/** Environment variable that marks a process as a guest started by this mod. */
+	public static final String GUEST_ENV = "EASYSPLIT_GUEST";
 
 	/** Tickets issued by this process while it hosts. */
 	public static final JoinTickets TICKETS = new JoinTickets();
 
-	private static final String OWN_TICKET = System.getenv(TICKET_ENV);
+	private static final boolean IS_GUEST = System.getenv(GUEST_ENV) != null;
 
+	private static volatile String ownTicket;
 	/** Name of the guest of the running session; other logins must not use it. */
 	private static volatile String guestName;
 	private static volatile boolean loopbackOnly;
@@ -17,9 +18,17 @@ public final class GuestAccess {
 	private GuestAccess() {
 	}
 
-	/** The ticket of this process if it was started as a guest, otherwise null. */
+	public static boolean isGuest() {
+		return IS_GUEST;
+	}
+
+	/** The ticket this guest received from its host, null until it is told to join. */
 	public static String ownTicket() {
-		return OWN_TICKET;
+		return ownTicket;
+	}
+
+	public static void setOwnTicket(String ticket) {
+		ownTicket = ticket;
 	}
 
 	public static String guestName() {

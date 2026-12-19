@@ -7,7 +7,6 @@
   "easysplitscreen.settings.memory": "プレイヤー2のメモリ",
   "easysplitscreen.settings.auto": "自動",
   "easysplitscreen.settings.fps": "FPS制限",
-  "easysplitscreen.settings.next_start": "次に画面分割を開始するときに適用されます。",
   "easysplitscreen.settings.guest": "この設定はプレイヤー1が変更します。",
   "easysplitscreen.button.start": "画面分割",
   "easysplitscreen.button.stop": "画面分割を終了",
@@ -21,5 +20,15 @@
   "easysplitscreen.command.reloaded": "設定を再読み込みしました。",
   "easysplitscreen.command.status.running": "画面分割は実行中です。",
   "easysplitscreen.command.status.stopped": "画面分割は実行されていません。",
-  "easysplitscreen.command.status.settings": "プレイヤー2: %s、配置: %s、FPS制限: %s"
+  "easysplitscreen.command.status.settings": "プレイヤー2: %s、配置: %s、FPS制限: %s",
+  "easysplitscreen.settings.prepare": "プレイヤー2の事前起動",
+  "easysplitscreen.settings.prepare.auto": "空きコントローラーがある時",
+  "easysplitscreen.settings.prepare.always": "常に",
+  "easysplitscreen.settings.prepare.off": "オフ",
+  "easysplitscreen.lobby.title": "プレイヤー2：名前を選択",
+  "easysplitscreen.lobby.new": "新しい名前",
+  "easysplitscreen.lobby.join_new": "新しい名前で参加",
+  "easysplitscreen.lobby.choose": "A: 参加   B: キャンセル",
+  "easysplitscreen.lobby.keys": "A: 入力  X: 削除  Y: 大小  START: 参加",
+  "easysplitscreen.lobby.joining": "%sが参加しています..."
 }

@@ -7,7 +7,6 @@
   "easysplitscreen.settings.memory": "Arbeitsspeicher von Spieler 2",
   "easysplitscreen.settings.auto": "Automatisch",
   "easysplitscreen.settings.fps": "FPS-Limit",
-  "easysplitscreen.settings.next_start": "Gilt ab dem nächsten Start des Splitscreens.",
   "easysplitscreen.settings.guest": "Diese Einstellungen ändert Spieler 1.",
   "easysplitscreen.button.start": "Splitscreen",
   "easysplitscreen.button.stop": "Splitscreen beenden",
@@ -21,5 +20,15 @@
   "easysplitscreen.command.reloaded": "Einstellungen neu geladen.",
   "easysplitscreen.command.status.running": "Der Splitscreen läuft.",
   "easysplitscreen.command.status.stopped": "Der Splitscreen läuft nicht.",
-  "easysplitscreen.command.status.settings": "Spieler 2: %s, Anordnung: %s, FPS-Limit: %s"
+  "easysplitscreen.command.status.settings": "Spieler 2: %s, Anordnung: %s, FPS-Limit: %s",
+  "easysplitscreen.settings.prepare": "Spieler 2 vorladen",
+  "easysplitscreen.settings.prepare.auto": "Bei freiem Controller",
+  "easysplitscreen.settings.prepare.always": "Immer",
+  "easysplitscreen.settings.prepare.off": "Aus",
+  "easysplitscreen.lobby.title": "Spieler 2: Name wählen",
+  "easysplitscreen.lobby.new": "Neuer Name",
+  "easysplitscreen.lobby.join_new": "Mit neuem Namen beitreten",
+  "easysplitscreen.lobby.choose": "A: beitreten   B: abbrechen",
+  "easysplitscreen.lobby.keys": "A: Buchstabe  X: löschen  Y: groß/klein  START: los",
+  "easysplitscreen.lobby.joining": "%s tritt bei..."
 }

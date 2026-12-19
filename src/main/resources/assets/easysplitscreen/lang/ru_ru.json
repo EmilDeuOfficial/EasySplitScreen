@@ -7,7 +7,6 @@
   "easysplitscreen.settings.memory": "Память игрока 2",
   "easysplitscreen.settings.auto": "Автоматически",
   "easysplitscreen.settings.fps": "Ограничение FPS",
-  "easysplitscreen.settings.next_start": "Применяется при следующем запуске разделения экрана.",
   "easysplitscreen.settings.guest": "Эти настройки меняет игрок 1.",
   "easysplitscreen.button.start": "Разделить экран",
   "easysplitscreen.button.stop": "Остановить разделение",
@@ -21,5 +20,15 @@
   "easysplitscreen.command.reloaded": "Настройки перезагружены.",
   "easysplitscreen.command.status.running": "Разделение экрана запущено.",
   "easysplitscreen.command.status.stopped": "Разделение экрана не запущено.",
-  "easysplitscreen.command.status.settings": "Игрок 2: %s, расположение: %s, ограничение FPS: %s"
+  "easysplitscreen.command.status.settings": "Игрок 2: %s, расположение: %s, ограничение FPS: %s",
+  "easysplitscreen.settings.prepare": "Подготовка игрока 2",
+  "easysplitscreen.settings.prepare.auto": "Если есть свободный геймпад",
+  "easysplitscreen.settings.prepare.always": "Всегда",
+  "easysplitscreen.settings.prepare.off": "Выкл.",
+  "easysplitscreen.lobby.title": "Игрок 2: выберите имя",
+  "easysplitscreen.lobby.new": "Новое имя",
+  "easysplitscreen.lobby.join_new": "Войти с новым именем",
+  "easysplitscreen.lobby.choose": "A: войти   B: отмена",
+  "easysplitscreen.lobby.keys": "A: буква  X: стереть  Y: регистр  START: войти",
+  "easysplitscreen.lobby.joining": "%s входит..."
 }

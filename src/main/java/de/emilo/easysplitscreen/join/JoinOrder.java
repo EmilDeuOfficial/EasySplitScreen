@@ -1,0 +1,36 @@
+package de.emilo.easysplitscreen.join;
+
+import de.emilo.easysplitscreen.guest.ScreenArea;
+
+/**
+ * What the host tells a waiting guest over its standard input.
+ *
+ * @param pad controller identifier for the guest, null if the guest gets none
+ */
+public record JoinOrder(int port, String ticket, ScreenArea area, int fpsLimit, String pad) {
+	private static final String COMMAND = "JOIN";
+
+	public String line() {
+		return String.join(" ", COMMAND, Integer.toString(port), ticket, Integer.toString(area.x()),
+				Integer.toString(area.y()), Integer.toString(area.width()), Integer.toString(area.height()),
+				Integer.toString(fpsLimit), pad == null ? "-" : pad);
+	}
+
+	/** Returns null for anything that is not a complete order. */
+	public static JoinOrder parse(String line) {
+		String[] parts = line.trim().split(" ");
+
+		if (parts.length != 9 || !parts[0].equals(COMMAND)) {
+			return null;
+		}
+
+		try {
+			ScreenArea area = new ScreenArea(Integer.parseInt(parts[3]), Integer.parseInt(parts[4]),
+					Integer.parseInt(parts[5]), Integer.parseInt(parts[6]));
+			return new JoinOrder(Integer.parseInt(parts[1]), parts[2], area, Integer.parseInt(parts[7]),
+					parts[8].equals("-") ? null : parts[8]);
+		} catch (NumberFormatException e) {
+			return null;
+		}
+	}
+}

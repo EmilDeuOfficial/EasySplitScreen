@@ -30,3 +30,15 @@ Limits of these numbers:
   harder on both clients.
 - The 1% low is below 60 even for the host alone.
 - Headroom above the 60 FPS limit was not measured.
+
+## Joining (2026-12-19, development client, with Controlify)
+
+Time from confirming the name to player 2 being in the world:
+
+| Start | Time |
+|---|---|
+| Cold, second client started on confirm | 40.9 s |
+| Prepared, second client already loaded in the background | 2.4 s |
+
+The hidden second client needed 53 s until it was ready. Joining before that takes the remaining
+time. Frame rate with both players in the world, host side, 20 s: 59.8 average, 49.9 to 53.0 1% low.

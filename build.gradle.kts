@@ -24,11 +24,11 @@ loom {
             // Separate from any real game directory.
             runDir("run")
 
-            // Scripted test run: -PdevTest=<run name> [-PdevShader=<shader pack file>]
+            // Scripted test run: -PdevTest=<run name> [-PdevPrepare=OFF|ALWAYS]
             providers.gradleProperty("devTest").orNull?.let { run ->
                 vmArg("-Deasysplitscreen.devTest=$run")
                 vmArg("-Deasysplitscreen.devSkipAccountCheck=true")
-                providers.gradleProperty("devShader").orNull?.let { vmArg("-Deasysplitscreen.devShader=$it") }
+                providers.gradleProperty("devPrepare").orNull?.let { vmArg("-Deasysplitscreen.devPrepare=$it") }
             }
         }
     }
@@ -39,11 +39,19 @@ repositories {
         name = "TerraformersMC"
         content { includeGroup("com.terraformersmc") }
     }
+    maven("https://maven.isxander.dev/releases/") {
+        name = "isXander"
+        content { includeGroup("dev.isxander") }
+        // Its Gradle metadata asks for build attributes this project does not have; take the jar alone.
+        metadataSources { artifact() }
+    }
 }
 
 dependencies {
     // Optional at runtime: only the settings screen hooks into it.
     "clientCompileOnly"("com.terraformersmc:modmenu:${prop("modmenu_version")}")
+    // Optional at runtime: assigns one controller to each client.
+    "clientCompileOnly"("dev.isxander:controlify:${prop("controlify_version")}:fabric")
 
     minecraft("com.mojang:minecraft:${prop("minecraft_version")}")
     implementation("net.fabricmc:fabric-loader:${prop("loader_version")}")

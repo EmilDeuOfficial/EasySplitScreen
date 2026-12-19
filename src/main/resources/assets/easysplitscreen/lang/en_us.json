@@ -7,7 +7,6 @@
   "easysplitscreen.settings.memory": "Memory of player 2",
   "easysplitscreen.settings.auto": "Automatic",
   "easysplitscreen.settings.fps": "Frame rate limit",
-  "easysplitscreen.settings.next_start": "Applies when split screen is started next.",
   "easysplitscreen.settings.guest": "Player 1 changes these settings.",
   "easysplitscreen.button.start": "Split screen",
   "easysplitscreen.button.stop": "Stop split screen",
@@ -21,5 +20,15 @@
   "easysplitscreen.command.reloaded": "Settings reloaded.",
   "easysplitscreen.command.status.running": "Split screen is running.",
   "easysplitscreen.command.status.stopped": "Split screen is not running.",
-  "easysplitscreen.command.status.settings": "Player 2: %s, layout: %s, frame rate limit: %s"
+  "easysplitscreen.command.status.settings": "Player 2: %s, layout: %s, frame rate limit: %s",
+  "easysplitscreen.settings.prepare": "Prepare player 2",
+  "easysplitscreen.settings.prepare.auto": "When a controller is free",
+  "easysplitscreen.settings.prepare.always": "Always",
+  "easysplitscreen.settings.prepare.off": "Off",
+  "easysplitscreen.lobby.title": "Player 2: choose a name",
+  "easysplitscreen.lobby.new": "New name",
+  "easysplitscreen.lobby.join_new": "Join with new name",
+  "easysplitscreen.lobby.choose": "A: join   B: cancel",
+  "easysplitscreen.lobby.keys": "A: letter  X: delete  Y: case  START: join",
+  "easysplitscreen.lobby.joining": "%s is joining..."
 }

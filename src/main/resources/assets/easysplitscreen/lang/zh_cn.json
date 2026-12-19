@@ -7,7 +7,6 @@
   "easysplitscreen.settings.memory": "玩家2内存",
   "easysplitscreen.settings.auto": "自动",
   "easysplitscreen.settings.fps": "帧率限制",
-  "easysplitscreen.settings.next_start": "下次启动分屏时生效。",
   "easysplitscreen.settings.guest": "这些设置由玩家1修改。",
   "easysplitscreen.button.start": "分屏",
   "easysplitscreen.button.stop": "关闭分屏",
@@ -21,5 +20,15 @@
   "easysplitscreen.command.reloaded": "设置已重新加载。",
   "easysplitscreen.command.status.running": "分屏正在运行。",
   "easysplitscreen.command.status.stopped": "分屏未运行。",
-  "easysplitscreen.command.status.settings": "玩家2：%s，布局：%s，帧率限制：%s"
+  "easysplitscreen.command.status.settings": "玩家2：%s，布局：%s，帧率限制：%s",
+  "easysplitscreen.settings.prepare": "预加载玩家2",
+  "easysplitscreen.settings.prepare.auto": "有空闲手柄时",
+  "easysplitscreen.settings.prepare.always": "始终",
+  "easysplitscreen.settings.prepare.off": "关闭",
+  "easysplitscreen.lobby.title": "玩家2：选择名称",
+  "easysplitscreen.lobby.new": "新名称",
+  "easysplitscreen.lobby.join_new": "使用新名称加入",
+  "easysplitscreen.lobby.choose": "A：加入   B：取消",
+  "easysplitscreen.lobby.keys": "A：输入  X：删除  Y：大小写  START：加入",
+  "easysplitscreen.lobby.joining": "%s 正在加入..."
 }

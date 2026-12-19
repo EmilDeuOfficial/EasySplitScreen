@@ -5,12 +5,15 @@ import de.emilo.easysplitscreen.guest.GuestDirectory;
 import de.emilo.easysplitscreen.guest.PlayerNames;
 import de.emilo.easysplitscreen.guest.ScreenArea;
 import de.emilo.easysplitscreen.guest.SplitConfig;
-import de.emilo.easysplitscreen.guest.SplitLayout;
+import de.emilo.easysplitscreen.join.JoinOrder;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -25,47 +28,93 @@ import net.minecraft.util.HttpUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** The host side of one split screen session. Used from the render thread only. */
+/** The host side: the second client and the split screen session. Used from the render thread only. */
 final class HostSession {
-	private static final Logger LOGGER = LoggerFactory.getLogger("easysplitscreen");
+	private enum State {
+		/** No session. A second client may be waiting in the background. */
+		IDLE,
+		/** The account is being checked. */
+		CHECKING,
+		/** The second client has its order and is on the way into the world. */
+		JOINING,
+		/** Both players are in the world and the screen is split. */
+		SPLIT
+	}
 
-	private static boolean starting;
+	private static final Logger LOGGER = LoggerFactory.getLogger("easysplitscreen");
+	private static final int JOIN_TIMEOUT_TICKS = 20 * 180;
+
+	private static State state = State.IDLE;
 	private static Process guest;
 	private static String guestName;
+	private static ScreenArea hostArea;
+	private static int ticks;
+	private static long joinStarted;
 
 	private HostSession() {
 	}
 
 	static boolean isActive() {
-		return starting || guest != null;
+		return state != State.IDLE;
 	}
 
-	static void start(Minecraft minecraft, Map<String, String> extraEnv, String shaderPack) {
-		IntegratedServer server = minecraft.getSingleplayerServer();
+	static boolean isJoining() {
+		return state == State.CHECKING || state == State.JOINING;
+	}
 
-		// Only the player's own world, never a remote server.
-		if (server == null || isActive()) {
+	static String guestName() {
+		return guestName;
+	}
+
+	/** Starts the second client hidden in the background, so that joining later is quick. */
+	static void prepare(Minecraft minecraft) {
+		if (state != State.IDLE || guest != null || minecraft.getSingleplayerServer() == null) {
 			return;
 		}
 
-		SplitConfig config = Settings.get();
-		String name = config.guestName();
+		try {
+			// With a free controller, the guest window must not take keyboard and mouse away from player 1.
+			spawn(minecraft, Settings.get().guestName(),
+					Lobby.freePad() == null ? Map.of() : Map.of("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0"), null);
+		} catch (IOException | RuntimeException e) {
+			LOGGER.warn("Could not prepare the second player", e);
+		}
+	}
+
+	/**
+	 * Lets player 2 into the world.
+	 *
+	 * @param pad controller for player 2, null if they use none
+	 */
+	static void join(Minecraft minecraft, String name, String pad, Map<String, String> extraEnv, String shaderPack) {
+		IntegratedServer server = minecraft.getSingleplayerServer();
+
+		// Only the player's own world, never a remote server.
+		if (server == null || state != State.IDLE) {
+			return;
+		}
 
 		if (!PlayerNames.isValid(name) || name.equalsIgnoreCase(minecraft.getUser().getName())
-				|| PlayerNames.isTaken(name, java.util.List.of(server.getPlayerNames()))) {
+				|| PlayerNames.isTaken(name, List.of(server.getPlayerNames()))) {
 			message(minecraft, "easysplitscreen.error.name");
 			return;
 		}
 
-		starting = true;
+		state = State.CHECKING;
+		joinStarted = System.currentTimeMillis();
 		verifyAccount(minecraft).whenCompleteAsync((ok, error) -> {
-			starting = false;
+			if (state != State.CHECKING) {
+				return;
+			}
 
 			if (error != null) {
+				state = State.IDLE;
 				LOGGER.warn("Account check failed: {}", error.getClass().getSimpleName());
 				message(minecraft, "easysplitscreen.error.account");
 			} else if (minecraft.getSingleplayerServer() == server) {
-				launch(minecraft, server, config, extraEnv, shaderPack);
+				sendOrder(minecraft, server, name, pad, extraEnv, shaderPack);
+			} else {
+				state = State.IDLE;
 			}
 		}, minecraft);
 	}
@@ -89,35 +138,80 @@ final class HostSession {
 		});
 	}
 
-	private static void launch(Minecraft minecraft, IntegratedServer server, SplitConfig config,
+	private static void sendOrder(Minecraft minecraft, IntegratedServer server, String name, String pad,
 			Map<String, String> extraEnv, String shaderPack) {
-		String name = config.guestName();
-		SplitLayout layout = config.layout();
+		SplitConfig config = Settings.get().withGuest(name);
+		Settings.set(config);
 
 		try {
-			int port = openServer(server);
-			Path guestDir = GuestDirectory.prepare(FabricLoader.getInstance().getGameDir(), name);
+			// A waiting client belongs to another name; names have their own game folders.
+			if (guest != null && !name.equals(guestName)) {
+				discard();
+			}
 
-			if (shaderPack != null) {
-				GuestDirectory.setShaders(guestDir, shaderPack);
+			int port = openServer(server);
+
+			if (guest == null) {
+				// Keep the host in control of keyboard and mouse when player 2 has a controller.
+				Map<String, String> env = new HashMap<>(extraEnv);
+
+				if (pad != null) {
+					env.put("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0");
+				}
+
+				spawn(minecraft, name, env, shaderPack);
 			}
 
 			ScreenArea screen = SplitWindow.screen(minecraft);
-			SplitOptions.apply(minecraft);
-			SplitWindow.place(minecraft, layout.host(screen));
-
+			hostArea = config.layout().host(screen);
 			GuestAccess.setGuestName(name);
-			String ticket = GuestAccess.TICKETS.issue(name);
-			int memory = config.guestMemoryMb() == 0 ? GuestLauncher.memoryMb() : config.guestMemoryMb();
-			Map<String, String> env = new HashMap<>(extraEnv);
-			env.put(GuestLauncher.FPS_ENV, Integer.toString(config.fpsLimit()));
-			Process process = GuestLauncher.start(minecraft, name, guestDir, ticket, port, memory, layout.guest(screen), env);
-			guest = process;
-			guestName = name;
-			process.onExit().thenAccept(exited -> minecraft.execute(() -> onGuestExit(minecraft, exited)));
-			LOGGER.info("Started guest {} (pid {}) on port {}", name, process.pid(), port);
+			JoinOrder order = new JoinOrder(port, GuestAccess.TICKETS.issue(name), config.layout().guest(screen),
+					config.fpsLimit(), pad);
+			OutputStream input = guest.getOutputStream();
+			input.write((order.line() + "\n").getBytes(StandardCharsets.UTF_8));
+			input.flush();
+			state = State.JOINING;
+			ticks = 0;
 		} catch (IOException | RuntimeException e) {
 			LOGGER.error("Could not start the guest", e);
+			discard();
+			end(minecraft);
+			message(minecraft, "easysplitscreen.error.start");
+		}
+	}
+
+	private static void spawn(Minecraft minecraft, String name, Map<String, String> extraEnv, String shaderPack)
+			throws IOException {
+		Path guestDir = GuestDirectory.prepare(FabricLoader.getInstance().getGameDir(), name);
+
+		if (shaderPack != null) {
+			GuestDirectory.setShaders(guestDir, shaderPack);
+		}
+
+		int configured = Settings.get().guestMemoryMb();
+		Process process = GuestLauncher.start(minecraft, name, guestDir,
+				configured == 0 ? GuestLauncher.memoryMb() : configured, extraEnv);
+		guest = process;
+		guestName = name;
+		process.onExit().thenAcceptAsync(exited -> onGuestExit(minecraft, exited), minecraft);
+		LOGGER.info("Started second client for {} (pid {})", name, process.pid());
+	}
+
+	/** Splits the screen as soon as player 2 has arrived. */
+	static void tick(Minecraft minecraft) {
+		IntegratedServer server = minecraft.getSingleplayerServer();
+
+		if (state != State.JOINING || server == null) {
+			return;
+		}
+
+		if (server.getPlayerList().getPlayerByName(guestName) != null) {
+			state = State.SPLIT;
+			SplitOptions.apply(minecraft);
+			SplitWindow.place(minecraft, hostArea);
+			LOGGER.info("{} joined after {} ms", guestName, System.currentTimeMillis() - joinStarted);
+		} else if (++ticks > JOIN_TIMEOUT_TICKS) {
+			discard();
 			end(minecraft);
 			message(minecraft, "easysplitscreen.error.start");
 		}
@@ -142,16 +236,13 @@ final class HostSession {
 		return port;
 	}
 
-	/** Disconnects the guest, which then quits on its own. */
+	/** Ends the session and also closes a client that only waits in the background. */
 	static void stop(Minecraft minecraft) {
 		Process process = guest;
 		IntegratedServer server = minecraft.getSingleplayerServer();
 
-		if (process == null) {
-			return;
-		}
-
-		if (server != null) {
+		if (process != null && state == State.SPLIT && server != null) {
+			// Disconnect the guest, which then quits on its own.
 			String name = guestName;
 			server.execute(() -> {
 				ServerPlayer player = server.getPlayerList().getPlayerByName(name);
@@ -160,13 +251,25 @@ final class HostSession {
 					player.connection.disconnect(Component.translatable("easysplitscreen.guest.left"));
 				}
 			});
+			process.onExit().orTimeout(20, TimeUnit.SECONDS).exceptionally(timeout -> {
+				process.destroyForcibly();
+				return process;
+			});
+			guest = null;
+		} else {
+			discard();
 		}
 
-		process.onExit().orTimeout(20, TimeUnit.SECONDS).exceptionally(timeout -> {
-			process.destroyForcibly();
-			return process;
-		});
-		end(minecraft);
+		if (state != State.IDLE || GuestAccess.guestName() != null) {
+			end(minecraft);
+		}
+	}
+
+	private static void discard() {
+		if (guest != null) {
+			guest.destroy();
+			guest = null;
+		}
 	}
 
 	/** Forgets the session and gives the host the whole window back. */
@@ -175,8 +278,7 @@ final class HostSession {
 			GuestAccess.TICKETS.revoke(guestName);
 		}
 
-		guest = null;
-		guestName = null;
+		state = State.IDLE;
 		GuestAccess.setGuestName(null);
 		SplitOptions.restore();
 		SplitWindow.restore(minecraft);
@@ -187,12 +289,16 @@ final class HostSession {
 			return;
 		}
 
-		LOGGER.info("Guest ended with exit code {}", exited.exitValue());
-		end(minecraft);
-		message(minecraft, exited.exitValue() == 0 ? "easysplitscreen.guest.left" : "easysplitscreen.guest.crashed");
+		LOGGER.info("Second client ended with exit code {}", exited.exitValue());
+		guest = null;
+
+		if (state != State.IDLE) {
+			end(minecraft);
+			message(minecraft, exited.exitValue() == 0 ? "easysplitscreen.guest.left" : "easysplitscreen.guest.crashed");
+		}
 	}
 
-	private static void message(Minecraft minecraft, String key) {
+	static void message(Minecraft minecraft, String key) {
 		SystemToast.addOrUpdate(minecraft.gui.toastManager(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION,
 				Component.literal("EasySplitScreen"), Component.translatable(key));
 	}

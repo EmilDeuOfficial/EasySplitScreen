@@ -1,15 +1,13 @@
 package de.emilo.easysplitscreen.client;
 
-import com.terraformersmc.modmenu.ModMenu;
+import de.emilo.easysplitscreen.guest.SplitConfig;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
-import net.minecraft.client.gui.screens.PauseScreen;
-import net.minecraft.client.gui.screens.Screen;
-import org.slf4j.LoggerFactory;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.server.IntegratedServer;
@@ -18,28 +16,37 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import org.lwjgl.sdl.SDLGamepad;
+import org.slf4j.LoggerFactory;
 
 /**
- * Scripted test run of the development client ({@code -Deasysplitscreen.devTest=<run name>}):
- * open a fixed world, measure the host alone, start a guest, measure both, then quit.
+ * Scripted test run of the development client ({@code -Deasysplitscreen.devTest=<run name>}): open a
+ * fixed world, let a second virtual controller join through the lobby, measure both, then quit.
+ * {@code -Deasysplitscreen.devPrepare=OFF|ALWAYS} picks a cold or a prepared start.
  */
 final class DevTest {
 	private static final String WORLD = "easysplitscreen-test";
 	private static final String BENCH_ENV = "EASYSPLIT_BENCH";
-	private static final int SETTLE_TICKS = 20 * 45;
-	private static final int SECONDS = 30;
+	private static final int SETTLE_TICKS = 20 * 30;
+	private static final int SECONDS = 20;
 
 	private static int ticks;
 	private static int step;
+	private static DevPad host;
+	private static DevPad guest;
 
 	private DevTest() {
 	}
 
 	static void initHost(String run) {
 		FrameBench.register();
-		Path results = FabricLoader.getInstance().getGameDir().resolve("bench").resolve(run).toAbsolutePath();
-		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> tickHost(minecraft, results));
+		Settings.override(Settings.get().withPrepare(SplitConfig.Prepare.valueOf(
+				System.getProperty("easysplitscreen.devPrepare", "OFF").toUpperCase(Locale.ROOT))));
+		ClientTickEvents.END_CLIENT_TICK.register(DevTest::tickHost);
+		results = FabricLoader.getInstance().getGameDir().resolve("bench").resolve(run).toAbsolutePath();
 	}
+
+	private static Path results;
 
 	static void initGuest() {
 		String file = System.getenv(BENCH_ENV);
@@ -55,10 +62,7 @@ final class DevTest {
 				return;
 			}
 
-			joined[0]++;
-
-			if (joined[0] == SETTLE_TICKS) {
-				minecraft.options.renderDistance().set(12);
+			if (++joined[0] == SETTLE_TICKS) {
 				FrameBench.measure(Path.of(file), SECONDS);
 			} else if (joined[0] == SETTLE_TICKS + 20 * (SECONDS + 3)) {
 				Screenshot.grab(minecraft, false);
@@ -66,8 +70,16 @@ final class DevTest {
 		});
 	}
 
-	private static void tickHost(Minecraft minecraft, Path results) {
+	private static void tickHost(Minecraft minecraft) {
 		ticks++;
+
+		if (host != null) {
+			host.tick();
+		}
+
+		if (guest != null) {
+			guest.tick();
+		}
 
 		switch (step) {
 			case 0 -> {
@@ -79,23 +91,28 @@ final class DevTest {
 			case 1 -> {
 				if (minecraft.level != null && minecraft.player != null && ticks > 100) {
 					prepareScene(minecraft);
-					minecraft.options.renderDistance().set(12);
-					// Same window size as later with a guest, so the runs compare.
-					SplitOptions.apply(minecraft);
-					SplitWindow.place(minecraft, Settings.get().layout().host(SplitWindow.screen(minecraft)));
+					host = new DevPad(1);
 					next();
 				}
 			}
 			case 2 -> {
-				if (ticks > SETTLE_TICKS) {
-					FrameBench.measure(results.resolve("host-alone.json"), SECONDS);
+				if (ticks == 20) {
+					// Player 1 uses the first controller.
+					host.press(SDLGamepad.SDL_GAMEPAD_BUTTON_NORTH);
+				} else if (ticks == 40) {
+					guest = new DevPad(2);
+				} else if (ticks > 20 * 60) {
+					guest.press(SDLGamepad.SDL_GAMEPAD_BUTTON_START);
 					next();
 				}
 			}
 			case 3 -> {
-				if (!FrameBench.isRunning()) {
-					HostSession.start(minecraft, Map.of(BENCH_ENV, results.resolve("guest.json").toString()),
-							System.getProperty("easysplitscreen.devShader"));
+				if (ticks == 20) {
+					Screenshot.grab(minecraft, false);
+				} else if (ticks == 40) {
+					log("Second player confirms the name");
+					guest.press(SDLGamepad.SDL_GAMEPAD_BUTTON_SOUTH);
+					// The guest gets its environment at start, which may have happened already.
 					next();
 				}
 			}
@@ -103,16 +120,16 @@ final class DevTest {
 				IntegratedServer server = minecraft.getSingleplayerServer();
 
 				if (server.getPlayerCount() == 2) {
-					// The guest may spawn elsewhere; put both on the same spot.
 					prepareScene(minecraft);
 					next();
 				} else if (ticks > 20 * 180) {
+					log("Second player never arrived");
 					quit(minecraft);
 				}
 			}
 			case 5 -> {
 				if (ticks > SETTLE_TICKS) {
-					FrameBench.measure(results.resolve("host-with-guest.json"), SECONDS);
+					FrameBench.measure(results.resolve("host.json"), SECONDS);
 					next();
 				}
 			}
@@ -123,39 +140,23 @@ final class DevTest {
 				}
 			}
 			case 7 -> {
-				if (ticks > 20 * 5) {
-					// Ask Mod Menu for the screen, the same way its mod list does.
-					Screen settings = ModMenu.getConfigScreen("easysplitscreen", null);
-					LoggerFactory.getLogger("easysplitscreen").info("Mod Menu config screen: {}", settings);
-					minecraft.gui.setScreen(settings);
-					next();
-				}
-			}
-			case 8 -> {
-				if (ticks == 40) {
-					Screenshot.grab(minecraft, false);
-				} else if (ticks > 80) {
-					minecraft.gui.setScreen(new PauseScreen(true));
-					next();
-				}
-			}
-			case 9 -> {
-				if (ticks == 40) {
-					Screenshot.grab(minecraft, false);
-				} else if (ticks > 80) {
-					minecraft.gui.setScreen(null);
+				if (ticks > 20 * 8) {
 					HostSession.stop(minecraft);
 					next();
 				}
 			}
-			case 10 -> {
-				if (ticks > 20 * 25) {
+			case 8 -> {
+				if (ticks > 20 * 20) {
 					quit(minecraft);
 				}
 			}
 			default -> {
 			}
 		}
+	}
+
+	private static void log(String message) {
+		LoggerFactory.getLogger("easysplitscreen").info("Test: {}", message);
 	}
 
 	private static void next() {

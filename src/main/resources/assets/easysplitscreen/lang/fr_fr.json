@@ -7,7 +7,6 @@
   "easysplitscreen.settings.memory": "Mémoire du joueur 2",
   "easysplitscreen.settings.auto": "Automatique",
   "easysplitscreen.settings.fps": "Limite de FPS",
-  "easysplitscreen.settings.next_start": "S'applique au prochain lancement de l'écran partagé.",
   "easysplitscreen.settings.guest": "Ces réglages sont modifiés par le joueur 1.",
   "easysplitscreen.button.start": "Écran partagé",
   "easysplitscreen.button.stop": "Arrêter l'écran partagé",
@@ -21,5 +20,15 @@
   "easysplitscreen.command.reloaded": "Réglages rechargés.",
   "easysplitscreen.command.status.running": "L'écran partagé est actif.",
   "easysplitscreen.command.status.stopped": "L'écran partagé n'est pas actif.",
-  "easysplitscreen.command.status.settings": "Joueur 2 : %s, disposition : %s, limite de FPS : %s"
+  "easysplitscreen.command.status.settings": "Joueur 2 : %s, disposition : %s, limite de FPS : %s",
+  "easysplitscreen.settings.prepare": "Préparer le joueur 2",
+  "easysplitscreen.settings.prepare.auto": "Si une manette est libre",
+  "easysplitscreen.settings.prepare.always": "Toujours",
+  "easysplitscreen.settings.prepare.off": "Désactivé",
+  "easysplitscreen.lobby.title": "Joueur 2 : choisissez un nom",
+  "easysplitscreen.lobby.new": "Nouveau nom",
+  "easysplitscreen.lobby.join_new": "Rejoindre avec un nouveau nom",
+  "easysplitscreen.lobby.choose": "A : rejoindre   B : annuler",
+  "easysplitscreen.lobby.keys": "A : lettre  X : effacer  Y : casse  START : rejoindre",
+  "easysplitscreen.lobby.joining": "%s rejoint la partie..."
 }
