@@ -61,7 +61,7 @@ final class DevTest {
 				return;
 			}
 
-			if (++joined[0] == 20 * 15) {
+			if (++joined[0] == 20 * 15 || joined[0] == 20 * 45) {
 				logCosmetics(minecraft);
 			}
 
@@ -135,6 +135,7 @@ final class DevTest {
 			case 5 -> {
 				if (ticks > SETTLE_TICKS) {
 					logCosmetics(minecraft);
+					changeWingSize();
 					FrameBench.measure(results.resolve("host.json"), SECONDS);
 					next();
 				}
@@ -161,6 +162,21 @@ final class DevTest {
 		}
 	}
 
+	/** Like moving the slider in DeuClient's menu while both are playing. */
+	private static void changeWingSize() {
+		if (!FabricLoader.getInstance().isModLoaded("deucore")) {
+			return;
+		}
+
+		try {
+			Class<?> config = Class.forName("eu.deusmp.deucore.DeuConfig");
+			config.getField("wingScale").setFloat(config.getMethod("get").invoke(null), 0.4f);
+			log("Player 1 changed the wing size to 0.4");
+		} catch (ReflectiveOperationException e) {
+			log("Cannot ask DeuCore: " + e);
+		}
+	}
+
 	private static void logCosmetics(Minecraft minecraft) {
 		if (!FabricLoader.getInstance().isModLoaded("deucore")) {
 			return;
@@ -173,7 +189,9 @@ final class DevTest {
 				if (player != minecraft.player) {
 					log("DeuCore sees " + player.getGameProfile().name() + " as "
 							+ cosmetics.getMethod("isDeuUser", java.util.UUID.class).invoke(null, player.getUUID()) + " "
-							+ cosmetics.getMethod("loadoutFor", java.util.UUID.class).invoke(null, player.getUUID()));
+							+ cosmetics.getMethod("loadoutFor", java.util.UUID.class).invoke(null, player.getUUID()) + " wing size "
+							+ cosmetics.getMethod("wingScale", java.util.UUID.class).invoke(null, player.getUUID()) + " instead of elytra "
+							+ cosmetics.getMethod("wingsInsteadOfElytra", java.util.UUID.class).invoke(null, player.getUUID()));
 				}
 			}
 		} catch (ReflectiveOperationException e) {

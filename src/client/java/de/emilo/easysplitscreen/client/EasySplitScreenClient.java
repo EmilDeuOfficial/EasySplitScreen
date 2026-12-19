@@ -21,6 +21,9 @@ public class EasySplitScreenClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		boolean development = FabricLoader.getInstance().isDevelopmentEnvironment();
 
+		// Host and guest both send and receive these.
+		DeuCoreWings.init();
+
 		if (GuestAccess.isGuest()) {
 			GuestClient.init();
 
