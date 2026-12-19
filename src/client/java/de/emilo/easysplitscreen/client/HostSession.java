@@ -211,7 +211,18 @@ final class HostSession {
 			WindowLayer.update(minecraft, guest.pid());
 		}
 
-		if (state != State.JOINING || server == null) {
+		if (server == null) {
+			return;
+		}
+
+		// Player 2 left, for example through their own menu; do not wait for their game to close.
+		if (state == State.SPLIT && server.getPlayerList().getPlayerByName(guestName) == null) {
+			letGo();
+			end(minecraft);
+			message(minecraft, "easysplitscreen.guest.left");
+		}
+
+		if (state != State.JOINING) {
 			return;
 		}
 
@@ -259,17 +270,26 @@ final class HostSession {
 					player.connection.disconnect(Component.translatable("easysplitscreen.guest.left"));
 				}
 			});
-			process.onExit().orTimeout(20, TimeUnit.SECONDS).exceptionally(timeout -> {
-				process.destroyForcibly();
-				return process;
-			});
-			guest = null;
+			letGo();
 		} else {
 			discard();
 		}
 
 		if (state != State.IDLE || GuestAccess.guestName() != null) {
 			end(minecraft);
+		}
+	}
+
+	/** Gives the second client time to close on its own and forgets it. */
+	private static void letGo() {
+		Process process = guest;
+
+		if (process != null) {
+			process.onExit().orTimeout(20, TimeUnit.SECONDS).exceptionally(timeout -> {
+				process.destroyForcibly();
+				return process;
+			});
+			guest = null;
 		}
 	}
 
@@ -280,7 +300,7 @@ final class HostSession {
 		}
 	}
 
-	/** Forgets the session and gives the host the whole window back. */
+	/** Forgets the session and gives the host the whole screen back. */
 	private static void end(Minecraft minecraft) {
 		if (guestName != null) {
 			GuestAccess.TICKETS.revoke(guestName);

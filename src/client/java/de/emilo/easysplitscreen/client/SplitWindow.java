@@ -49,6 +49,7 @@ final class SplitWindow {
 		WindowLayer.reset();
 	}
 
+	/** Ends the split: player 1 gets the whole screen. */
 	static void restore(Minecraft minecraft) {
 		if (previous == null) {
 			return;
@@ -59,6 +60,11 @@ final class SplitWindow {
 		SDLVideo.SDL_SetWindowBordered(handle, true);
 		SDLVideo.SDL_SetWindowSize(handle, previous.width(), previous.height());
 		SDLVideo.SDL_SetWindowPosition(handle, previous.x(), previous.y());
+		SDLVideo.SDL_SyncWindow(handle);
 		previous = null;
+
+		minecraft.options.fullscreen().set(true);
+		minecraft.getWindow().setFullscreen(true);
+		minecraft.getWindow().updateFullscreenIfChanged();
 	}
 }

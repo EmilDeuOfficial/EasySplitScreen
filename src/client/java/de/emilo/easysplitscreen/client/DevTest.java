@@ -148,12 +148,35 @@ final class DevTest {
 			}
 			case 7 -> {
 				if (ticks > 20 * 8) {
-					HostSession.stop(minecraft);
+					logWindow(minecraft, "While split");
+					IntegratedServer server = minecraft.getSingleplayerServer();
+					server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "kick Player2"));
 					next();
 				}
 			}
 			case 8 -> {
-				if (ticks > 20 * 20) {
+				if (ticks == 60) {
+					logWindow(minecraft, "3 s after player 2 left");
+				} else if (ticks > 20 * 20) {
+					HostSession.join(minecraft, "Player2", null, Map.of(), null);
+					next();
+				}
+			}
+			case 9 -> {
+				if (minecraft.getSingleplayerServer().getPlayerCount() == 2) {
+					next();
+				} else if (ticks > 20 * 180) {
+					log("Second player never came back");
+					quit(minecraft);
+				}
+			}
+			case 10 -> {
+				if (ticks == 100) {
+					logWindow(minecraft, "Split again");
+					HostSession.stop(minecraft);
+				} else if (ticks == 160) {
+					logWindow(minecraft, "3 s after stopping split screen");
+				} else if (ticks > 20 * 20) {
 					quit(minecraft);
 				}
 			}
@@ -197,6 +220,12 @@ final class DevTest {
 		} catch (ReflectiveOperationException e) {
 			log("Cannot ask DeuCore: " + e);
 		}
+	}
+
+	private static void logWindow(Minecraft minecraft, String moment) {
+		var window = minecraft.getWindow();
+		log(moment + ": fullscreen option " + minecraft.options.fullscreen().get() + ", window " + window.getX() + "," + window.getY()
+				+ " " + window.getScreenWidth() + "x" + window.getScreenHeight());
 	}
 
 	private static void log(String message) {
