@@ -26,6 +26,11 @@ final class Settings {
 		return current;
 	}
 
+	/** Reads the file again on the next access. */
+	static void reload() {
+		current = null;
+	}
+
 	/** Uses the given settings in this process without writing them to disk. */
 	static void override(SplitConfig config) {
 		current = config;

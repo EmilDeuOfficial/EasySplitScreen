@@ -5,7 +5,13 @@
   "name": "EasySplitScreen",
   "description": "Open a split screen for a second player from your running game.",
   "authors": ["EmilDeuOfficial"],
+  "contact": {
+    "homepage": "https://github.com/EmilDeuOfficial/EasySplitScreen",
+    "sources": "https://github.com/EmilDeuOfficial/EasySplitScreen",
+    "issues": "https://github.com/EmilDeuOfficial/EasySplitScreen/issues"
+  },
   "license": "MIT",
+  "icon": "assets/easysplitscreen/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": ["de.emilo.easysplitscreen.client.EasySplitScreenClient"],

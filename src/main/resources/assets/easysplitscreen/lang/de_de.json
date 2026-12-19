@@ -15,5 +15,11 @@
   "easysplitscreen.error.account": "Splitscreen braucht einen angemeldeten Minecraft-Account.",
   "easysplitscreen.error.start": "Der zweite Spieler konnte nicht gestartet werden. Siehe Log.",
   "easysplitscreen.guest.left": "Der zweite Spieler hat das Spiel verlassen.",
-  "easysplitscreen.guest.crashed": "Das Spiel des zweiten Spielers wurde unerwartet beendet."
+  "easysplitscreen.guest.crashed": "Das Spiel des zweiten Spielers wurde unerwartet beendet.",
+  "easysplitscreen.command.cannot_start": "Splitscreen geht nur in deiner eigenen Einzelspielerwelt.",
+  "easysplitscreen.command.not_running": "Der Splitscreen läuft nicht.",
+  "easysplitscreen.command.reloaded": "Einstellungen neu geladen.",
+  "easysplitscreen.command.status.running": "Der Splitscreen läuft.",
+  "easysplitscreen.command.status.stopped": "Der Splitscreen läuft nicht.",
+  "easysplitscreen.command.status.settings": "Spieler 2: %s, Anordnung: %s, FPS-Limit: %s"
 }

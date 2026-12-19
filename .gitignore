@@ -1,12 +1,16 @@
-# Gradle
-.gradle/
+target/
 build/
-
-# Fabric dev run
+.gradle/
 run/
-
-# IDE
-.idea/
-*.iml
+.claude/
 *.class
-out/
+server/
+.venv/
+.git/
+.gitignore
+skills-lock.json
+.vscode/
+.gitattributes
+mailmap.txt
+versions/
+img/

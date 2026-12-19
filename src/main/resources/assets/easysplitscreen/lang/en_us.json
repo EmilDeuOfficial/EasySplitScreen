@@ -15,5 +15,11 @@
   "easysplitscreen.error.account": "Split screen needs a signed in Minecraft account.",
   "easysplitscreen.error.start": "The second player could not be started. See the log.",
   "easysplitscreen.guest.left": "The second player left.",
-  "easysplitscreen.guest.crashed": "The second player's game stopped unexpectedly."
+  "easysplitscreen.guest.crashed": "The second player's game stopped unexpectedly.",
+  "easysplitscreen.command.cannot_start": "Split screen only works in your own singleplayer world.",
+  "easysplitscreen.command.not_running": "Split screen is not running.",
+  "easysplitscreen.command.reloaded": "Settings reloaded.",
+  "easysplitscreen.command.status.running": "Split screen is running.",
+  "easysplitscreen.command.status.stopped": "Split screen is not running.",
+  "easysplitscreen.command.status.settings": "Player 2: %s, layout: %s, frame rate limit: %s"
 }
