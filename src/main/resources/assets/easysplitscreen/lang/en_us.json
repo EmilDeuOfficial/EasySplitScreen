@@ -1,0 +1,19 @@
+{
+  "easysplitscreen.settings.title": "EasySplitScreen",
+  "easysplitscreen.settings.layout": "Layout",
+  "easysplitscreen.settings.layout.stacked": "Top and bottom",
+  "easysplitscreen.settings.layout.side_by_side": "Side by side",
+  "easysplitscreen.settings.name": "Name of player 2",
+  "easysplitscreen.settings.memory": "Memory of player 2",
+  "easysplitscreen.settings.auto": "Automatic",
+  "easysplitscreen.settings.fps": "Frame rate limit",
+  "easysplitscreen.settings.next_start": "Applies when split screen is started next.",
+  "easysplitscreen.settings.guest": "Player 1 changes these settings.",
+  "easysplitscreen.button.start": "Split screen",
+  "easysplitscreen.button.stop": "Stop split screen",
+  "easysplitscreen.error.name": "That guest name is not available.",
+  "easysplitscreen.error.account": "Split screen needs a signed in Minecraft account.",
+  "easysplitscreen.error.start": "The second player could not be started. See the log.",
+  "easysplitscreen.guest.left": "The second player left.",
+  "easysplitscreen.guest.crashed": "The second player's game stopped unexpectedly."
+}

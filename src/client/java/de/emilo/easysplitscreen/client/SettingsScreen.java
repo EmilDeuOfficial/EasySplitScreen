@@ -1,0 +1,105 @@
+package de.emilo.easysplitscreen.client;
+
+import de.emilo.easysplitscreen.guest.GuestAccess;
+import de.emilo.easysplitscreen.guest.PlayerNames;
+import de.emilo.easysplitscreen.guest.SplitConfig;
+import de.emilo.easysplitscreen.guest.SplitLayout;
+import java.util.List;
+import java.util.Locale;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
+import net.minecraft.client.gui.layouts.LinearLayout;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+
+/** Settings of the mod, reachable through Mod Menu. */
+public class SettingsScreen extends Screen {
+	private static final int WIDTH = 220;
+	private static final List<Integer> MEMORY_STEPS = List.of(0, 2048, 3072, 4096, 6144, 8192);
+	private static final List<Integer> FPS_STEPS = List.of(30, 60, 90, 120, 144, 165, 240, SplitConfig.UNLIMITED_FPS);
+
+	private final Screen parent;
+	private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
+	private String name = Settings.get().guestName();
+
+	public SettingsScreen(Screen parent) {
+		super(Component.translatable("easysplitscreen.settings.title"));
+		this.parent = parent;
+	}
+
+	@Override
+	protected void init() {
+		layout.addTitleHeader(title, font);
+		LinearLayout rows = layout.addToContents(LinearLayout.vertical().spacing(4));
+
+		if (GuestAccess.ownTicket() != null) {
+			rows.addChild(new StringWidget(Component.translatable("easysplitscreen.settings.guest"), font));
+		} else {
+			addOptions(rows);
+		}
+
+		layout.addToFooter(Button.builder(CommonComponents.GUI_DONE, button -> onClose()).width(WIDTH).build());
+		layout.visitWidgets(this::addRenderableWidget);
+		repositionElements();
+	}
+
+	private void addOptions(LinearLayout rows) {
+		SplitConfig config = Settings.get();
+
+		rows.addChild(CycleButton
+				.builder((SplitLayout value) -> Component.translatable(
+						"easysplitscreen.settings.layout." + value.name().toLowerCase(Locale.ROOT)), config.layout())
+				.withValues(SplitLayout.STACKED, SplitLayout.SIDE_BY_SIDE)
+				.create(0, 0, WIDTH, 20, Component.translatable("easysplitscreen.settings.layout"),
+						(button, value) -> update(value, Settings.get().guestMemoryMb(), Settings.get().fpsLimit())));
+
+		rows.addChild(new StringWidget(Component.translatable("easysplitscreen.settings.name"), font));
+		EditBox box = new EditBox(font, WIDTH, 20, Component.translatable("easysplitscreen.settings.name"));
+		box.setMaxLength(16);
+		box.setValue(name);
+		box.setResponder(value -> {
+			name = value;
+			update(Settings.get().layout(), Settings.get().guestMemoryMb(), Settings.get().fpsLimit());
+		});
+		rows.addChild(box);
+
+		rows.addChild(steps("easysplitscreen.settings.memory", MEMORY_STEPS, config.guestMemoryMb(),
+				value -> value == 0 ? Component.translatable("easysplitscreen.settings.auto") : Component.literal(value + " MB"),
+				value -> update(Settings.get().layout(), value, Settings.get().fpsLimit())));
+
+		rows.addChild(steps("easysplitscreen.settings.fps", FPS_STEPS, config.fpsLimit(),
+				value -> value == SplitConfig.UNLIMITED_FPS
+						? Component.translatable("options.framerateLimit.max") : Component.literal(value.toString()),
+				value -> update(Settings.get().layout(), Settings.get().guestMemoryMb(), value)));
+
+		rows.addChild(new StringWidget(Component.translatable("easysplitscreen.settings.next_start"), font));
+	}
+
+	private static AbstractWidget steps(String key, List<Integer> values, int current,
+			java.util.function.Function<Integer, Component> label, java.util.function.Consumer<Integer> onChange) {
+		return CycleButton.builder(label, current)
+				.withValues(values)
+				.create(0, 0, WIDTH, 20, Component.translatable(key), (button, value) -> onChange.accept(value));
+	}
+
+	/** Keeps the last valid name while the player is still typing. */
+	private void update(SplitLayout splitLayout, int memoryMb, int fpsLimit) {
+		String guestName = PlayerNames.isValid(name) ? name : Settings.get().guestName();
+		Settings.set(new SplitConfig(splitLayout, guestName, memoryMb, fpsLimit));
+	}
+
+	@Override
+	protected void repositionElements() {
+		layout.arrangeElements();
+	}
+
+	@Override
+	public void onClose() {
+		minecraft.gui.setScreen(parent);
+	}
+}

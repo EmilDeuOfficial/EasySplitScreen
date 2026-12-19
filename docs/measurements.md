@@ -1,0 +1,32 @@
+# Measurements
+
+## Prototype, Minecraft 26.4 (2026-12-19)
+
+Hardware: Ryzen 7 5800X3D, RTX 3060 12 GB, 32 GB RAM, 1920x1080 display.
+
+Setup: development client, Sodium 0.9.4, Iris 1.12.4, fixed seed, spectator camera at one fixed
+spot, render distance 12, frame rate limit 60, VSync off, stacked layout (two 1920x515 windows).
+Each value covers 30 seconds after 45 seconds of settling. "Host alone" already uses the half
+size window, so the three situations compare directly. Guest shader: Complementary Reimagined
+r5.9.3, default profile. The host never used shaders.
+
+| Situation | Player | Average FPS | 1% low | Process RAM | Process VRAM |
+|---|---|---|---|---|---|
+| Host alone, run 1 | host | 59.8 | 51.0 | 1.9 GB | 401 MB |
+| Host alone, run 2 | host | 59.8 | 47.5 | 2.1 GB | 401 MB |
+| Guest without shaders | host | 59.7 | 45.6 | 1.9 GB | 410 MB |
+| Guest without shaders | guest | 59.7 | 43.8 | 1.5 GB | 382 MB |
+| Guest with shaders | host | 59.8 | 44.1 | 2.1 GB | 410 MB |
+| Guest with shaders | guest | 59.7 | 42.9 | 2.4 GB | 870 MB |
+
+RAM is the peak working set, VRAM the peak dedicated GPU memory of the process as reported by
+Windows. Memory used on the whole graphics card: 3.0 GB before the game started, 3.4 GB with the
+host, 3.8 GB with a guest, 4.3 GB with a guest using shaders.
+
+Limits of these numbers:
+
+- Other programs used about 3 GB of VRAM and about 30 percent of the GPU during these runs.
+- The camera does not move and there are no mobs to speak of. Play with a moving camera will be
+  harder on both clients.
+- The 1% low is below 60 even for the host alone.
+- Headroom above the 60 FPS limit was not measured.

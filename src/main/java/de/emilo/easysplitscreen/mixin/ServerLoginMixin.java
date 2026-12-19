@@ -1,0 +1,69 @@
+package de.emilo.easysplitscreen.mixin;
+
+import com.mojang.authlib.GameProfile;
+import de.emilo.easysplitscreen.guest.GuestAccess;
+import de.emilo.easysplitscreen.guest.PlayerNames;
+import de.emilo.easysplitscreen.guest.TicketHolder;
+import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.login.ServerboundHelloPacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerLoginPacketListenerImpl;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(ServerLoginPacketListenerImpl.class)
+public abstract class ServerLoginMixin {
+	@Shadow
+	@Final
+	private Connection connection;
+
+	@Shadow
+	@Final
+	private MinecraftServer server;
+
+	@Shadow
+	private String requestedUsername;
+
+	@Shadow
+	private void startOfflineClientVerification(GameProfile profile) {
+		throw new AssertionError();
+	}
+
+	@Shadow
+	public abstract void disconnect(Component reason);
+
+	@Inject(method = "handleHello", at = @At("HEAD"), cancellable = true)
+	private void easysplitscreen$checkGuest(ServerboundHelloPacket packet, CallbackInfo info) {
+		// The host connects in memory; everything else came over the network.
+		if (connection.isMemoryConnection()) {
+			return;
+		}
+
+		String name = packet.name();
+		GameProfile host = server.getSingleplayerProfile();
+
+		// Vanilla skips verification for the host name even on network connections.
+		if (host != null && host.name().equalsIgnoreCase(name)) {
+			disconnect(Component.translatable("multiplayer.disconnect.name_taken"));
+			info.cancel();
+			return;
+		}
+
+		String ticket = ((TicketHolder) connection).easysplitscreen$ticket();
+
+		if (ticket != null && PlayerNames.isValid(name) && server.getPlayerList().getPlayerByName(name) == null
+				&& GuestAccess.TICKETS.redeem(ticket, name, connection.getRemoteAddress())) {
+			requestedUsername = name;
+			startOfflineClientVerification(new GameProfile(PlayerNames.offlineId(name), name));
+			info.cancel();
+		} else if (name.equalsIgnoreCase(GuestAccess.guestName())) {
+			disconnect(Component.translatable("multiplayer.disconnect.name_taken"));
+			info.cancel();
+		}
+	}
+}

@@ -1,0 +1,12 @@
+# Gradle
+.gradle/
+build/
+
+# Fabric dev run
+run/
+
+# IDE
+.idea/
+*.iml
+*.class
+out/
