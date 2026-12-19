@@ -32,6 +32,7 @@ public class EasySplitScreenClient implements ClientModInitializer {
 		}
 
 		Lobby.init();
+		DeuCoreRelay.init();
 
 		ScreenEvents.AFTER_INIT.register((minecraft, screen, width, height) -> {
 			if (!(screen instanceof PauseScreen pause) || !pause.showsPauseMenu() || minecraft.getSingleplayerServer() == null) {

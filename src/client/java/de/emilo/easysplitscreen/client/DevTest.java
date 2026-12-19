@@ -51,20 +51,23 @@ final class DevTest {
 	static void initGuest() {
 		String file = System.getenv(BENCH_ENV);
 
-		if (file == null) {
-			return;
+		if (file != null) {
+			FrameBench.register();
 		}
 
-		FrameBench.register();
 		int[] joined = {0};
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
 			if (minecraft.level == null) {
 				return;
 			}
 
-			if (++joined[0] == SETTLE_TICKS) {
+			if (++joined[0] == 20 * 15) {
+				logCosmetics(minecraft);
+			}
+
+			if (file != null && joined[0] == SETTLE_TICKS) {
 				FrameBench.measure(Path.of(file), SECONDS);
-			} else if (joined[0] == SETTLE_TICKS + 20 * (SECONDS + 3)) {
+			} else if (file != null && joined[0] == SETTLE_TICKS + 20 * (SECONDS + 3)) {
 				Screenshot.grab(minecraft, false);
 			}
 		});
@@ -83,7 +86,8 @@ final class DevTest {
 
 		switch (step) {
 			case 0 -> {
-				if (minecraft.isGameLoadFinished() && minecraft.gui.overlay() == null && minecraft.gui.screen() instanceof TitleScreen) {
+				if (minecraft.isGameLoadFinished() && minecraft.gui.overlay() == null && minecraft.level == null
+						&& minecraft.gui.screen() != null && ++ticks > 40) {
 					openWorld(minecraft);
 					next();
 				}
@@ -130,6 +134,7 @@ final class DevTest {
 			}
 			case 5 -> {
 				if (ticks > SETTLE_TICKS) {
+					logCosmetics(minecraft);
 					FrameBench.measure(results.resolve("host.json"), SECONDS);
 					next();
 				}
@@ -153,6 +158,26 @@ final class DevTest {
 			}
 			default -> {
 			}
+		}
+	}
+
+	private static void logCosmetics(Minecraft minecraft) {
+		if (!FabricLoader.getInstance().isModLoaded("deucore")) {
+			return;
+		}
+
+		try {
+			Class<?> cosmetics = Class.forName("eu.deusmp.deucore.cosmetics.Cosmetics");
+
+			for (var player : minecraft.level.players()) {
+				if (player != minecraft.player) {
+					log("DeuCore sees " + player.getGameProfile().name() + " as "
+							+ cosmetics.getMethod("isDeuUser", java.util.UUID.class).invoke(null, player.getUUID()) + " "
+							+ cosmetics.getMethod("loadoutFor", java.util.UUID.class).invoke(null, player.getUUID()));
+				}
+			}
+		} catch (ReflectiveOperationException e) {
+			log("Cannot ask DeuCore: " + e);
 		}
 	}
 

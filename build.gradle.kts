@@ -5,7 +5,7 @@ plugins {
 
 fun prop(name: String) = providers.gradleProperty(name).get()
 
-version = "${prop("mod_version")}+${prop("minecraft_version")}"
+version = prop("mod_version")
 group = prop("maven_group")
 base.archivesName.set(prop("archives_base_name"))
 
@@ -72,6 +72,8 @@ tasks.processResources {
 }
 
 tasks.jar {
+    // Same file name scheme as the other mods: Name_version_minecraft.jar
+    archiveFileName.set("${prop("archives_base_name")}_${prop("mod_version")}_${prop("minecraft_version")}.jar")
     from("LICENSE")
 }
 
