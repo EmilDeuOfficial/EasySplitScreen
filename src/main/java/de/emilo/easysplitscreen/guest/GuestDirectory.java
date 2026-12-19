@@ -25,6 +25,7 @@ public final class GuestDirectory {
 		Path dir = hostGameDir.resolve("easysplitscreen").resolve("guests").resolve(name);
 
 		if (Files.exists(dir)) {
+			showCreaturesOnMinimap(dir);
 			return dir;
 		}
 
@@ -39,7 +40,21 @@ public final class GuestDirectory {
 		}
 
 		applyDefaults(dir);
+		showCreaturesOnMinimap(dir);
 		return dir;
+	}
+
+	/**
+	 * DeuCore hides creatures on its minimap on servers. The guest counts as being on one, but is in
+	 * the player's own world.
+	 */
+	private static void showCreaturesOnMinimap(Path dir) throws IOException {
+		Path config = dir.resolve("config").resolve("deucore.json");
+
+		if (Files.exists(config)) {
+			String json = Files.readString(config);
+			Files.writeString(config, json.replaceAll("(\"radarServers\"\\s*:\\s*)false", "$1true"));
+		}
 	}
 
 	/** Skips first start screens, keeps the guest quieter than the host and starts without shaders. */

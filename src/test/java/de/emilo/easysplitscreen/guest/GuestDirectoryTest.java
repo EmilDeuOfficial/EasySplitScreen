@@ -52,6 +52,17 @@ class GuestDirectoryTest {
 	}
 
 	@Test
+	void minimapShowsCreaturesForTheGuest() throws IOException {
+		write("config/deucore.json", "{\n  \"radar\": true,\n  \"radarServers\": false\n}");
+
+		Path dir = GuestDirectory.prepare(game, "Player2");
+		GuestDirectory.prepare(game, "Player2");
+
+		assertEquals("{\n  \"radar\": true,\n  \"radarServers\": true\n}", Files.readString(dir.resolve("config/deucore.json")));
+		assertEquals("{\n  \"radar\": true,\n  \"radarServers\": false\n}", Files.readString(game.resolve("config/deucore.json")));
+	}
+
+	@Test
 	void refusesInvalidName() {
 		assertThrows(IllegalArgumentException.class, () -> GuestDirectory.prepare(game, "../evil"));
 	}

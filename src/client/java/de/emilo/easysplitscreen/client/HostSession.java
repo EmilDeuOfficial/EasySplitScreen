@@ -25,6 +25,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.HttpUtil;
+import net.minecraft.world.level.storage.LevelResource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -166,7 +167,8 @@ final class HostSession {
 			SplitWindow.place(minecraft, config.layout().host(screen));
 			GuestAccess.setGuestName(name);
 			JoinOrder order = new JoinOrder(port, GuestAccess.TICKETS.issue(name), config.layout().guest(screen),
-					config.fpsLimit(), pad);
+					config.fpsLimit(), pad,
+					JoinOrder.worldLabel(server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName().toString()));
 			OutputStream input = guest.getOutputStream();
 			input.write((order.line() + "\n").getBytes(StandardCharsets.UTF_8));
 			input.flush();
@@ -204,6 +206,10 @@ final class HostSession {
 	/** Notices when player 2 has arrived. */
 	static void tick(Minecraft minecraft) {
 		IntegratedServer server = minecraft.getSingleplayerServer();
+
+		if ((state == State.JOINING || state == State.SPLIT) && guest != null) {
+			WindowLayer.update(minecraft, guest.pid());
+		}
 
 		if (state != State.JOINING || server == null) {
 			return;

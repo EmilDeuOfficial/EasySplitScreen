@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory;
  */
 final class Lobby {
 	private static final int PREPARE_AFTER_TICKS = 20 * 8;
+	private static final int KEYBOARD_MEMORY_TICKS = 20 * 30;
 
 	private static final Logger LOGGER = LoggerFactory.getLogger("easysplitscreen");
 	private static final PadOwner OWNER = new PadOwner();
@@ -30,6 +31,7 @@ final class Lobby {
 	private static String joiningPad;
 	private static int menuTicks;
 	private static int worldTicks;
+	private static int keyboardTick = -KEYBOARD_MEMORY_TICKS;
 	private static boolean preparedOnce;
 
 	private Lobby() {
@@ -61,6 +63,7 @@ final class Lobby {
 				|| InputConstants.isKeyDown(InputConstants.KEY_S) || InputConstants.isKeyDown(InputConstants.KEY_D)
 				|| InputConstants.isKeyDown(InputConstants.KEY_SPACE)) {
 			OWNER.keyboardUsed();
+			keyboardTick = worldTicks;
 		}
 
 		for (Pads.Press press : presses) {
@@ -98,6 +101,7 @@ final class Lobby {
 		}
 
 		worldTicks = 0;
+		keyboardTick = -KEYBOARD_MEMORY_TICKS;
 		preparedOnce = false;
 		menu = null;
 		OWNER.reset();
@@ -117,7 +121,8 @@ final class Lobby {
 					}
 				}
 			}
-		} else if (OWNER.press(press.pad(), press.key() == JoinMenu.Key.START, ControlifyBridge.available()) == PadOwner.Press.JOIN
+		} else if (OWNER.press(press.pad(), press.key() == JoinMenu.Key.START,
+				ControlifyBridge.available() && worldTicks - keyboardTick > KEYBOARD_MEMORY_TICKS) == PadOwner.Press.JOIN
 				&& !HostSession.isActive()) {
 			LOGGER.info("Controller {} asks to join", press.pad());
 			joiningPad = press.pad();
@@ -143,8 +148,7 @@ final class Lobby {
 		}
 
 		int width = 220;
-		int warning = ControlifyBridge.available() ? 0 : 12;
-		int height = warning + (menu.typing() ? 108 : 40 + (menu.profiles().size() + 1) * 12);
+		int height = menu.typing() ? 108 : 40 + (menu.profiles().size() + 1) * 12;
 		int x = (graphics.guiWidth() - width) / 2;
 		int y = (graphics.guiHeight() - height) / 2;
 
@@ -165,11 +169,6 @@ final class Lobby {
 
 				graphics.text(font, text, x + 8, top, 0xFFFFFFFF);
 			}
-		}
-
-		if (warning > 0) {
-			graphics.text(font, Component.translatable("easysplitscreen.lobby.no_controlify").getString(), x + 8, y + height - 24,
-					0xFFFF6B6B);
 		}
 
 		graphics.text(font, Component.translatable(menu.typing() ? "easysplitscreen.lobby.keys" : "easysplitscreen.lobby.choose")

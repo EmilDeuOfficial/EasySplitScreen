@@ -30,6 +30,5 @@
   "easysplitscreen.lobby.join_new": "Mit neuem Namen beitreten",
   "easysplitscreen.lobby.choose": "A: beitreten   B: abbrechen",
   "easysplitscreen.lobby.keys": "A: Buchstabe  X: löschen  Y: groß/klein  START: los",
-  "easysplitscreen.lobby.joining": "%s tritt bei... %s s",
-  "easysplitscreen.lobby.no_controlify": "Controlify fehlt: Spieler 2 hat keinen Controller"
+  "easysplitscreen.lobby.joining": "%s tritt bei... %s s"
 }

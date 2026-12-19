@@ -18,6 +18,8 @@ import net.minecraft.client.Minecraft;
 
 /** Starts a second client from the data of the running one. It waits for an order on its input. */
 final class GuestLauncher {
+	static final String HOST_PID_ENV = "EASYSPLIT_HOST_PID";
+
 	private GuestLauncher() {
 	}
 
@@ -47,6 +49,7 @@ final class GuestLauncher {
 
 		Map<String, String> env = builder.environment();
 		env.put(GuestAccess.GUEST_ENV, "1");
+		env.put(HOST_PID_ENV, Long.toString(ProcessHandle.current().pid()));
 		env.putAll(extraEnv);
 
 		return builder.start();

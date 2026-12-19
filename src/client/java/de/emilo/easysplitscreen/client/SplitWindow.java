@@ -14,13 +14,13 @@ final class SplitWindow {
 	private SplitWindow() {
 	}
 
-	/** Usable area of the display the window is on, without the task bar. */
+	/** The whole display the window is on; the task bar gets covered, see {@link WindowLayer}. */
 	static ScreenArea screen(Minecraft minecraft) {
 		try (MemoryStack stack = MemoryStack.stackPush()) {
 			SDL_Rect rect = SDL_Rect.malloc(stack);
 			int display = SDLVideo.SDL_GetDisplayForWindow(minecraft.getWindow().handle());
 
-			if (!SDLVideo.SDL_GetDisplayUsableBounds(display, rect)) {
+			if (!SDLVideo.SDL_GetDisplayBounds(display, rect)) {
 				throw new IllegalStateException("Could not read display bounds");
 			}
 
@@ -46,6 +46,7 @@ final class SplitWindow {
 		SDLVideo.SDL_SetWindowSize(handle, area.width(), area.height());
 		SDLVideo.SDL_SetWindowPosition(handle, area.x(), area.y());
 		SDLVideo.SDL_SyncWindow(handle);
+		WindowLayer.reset();
 	}
 
 	static void restore(Minecraft minecraft) {
@@ -54,6 +55,7 @@ final class SplitWindow {
 		}
 
 		long handle = minecraft.getWindow().handle();
+		WindowLayer.release(minecraft);
 		SDLVideo.SDL_SetWindowBordered(handle, true);
 		SDLVideo.SDL_SetWindowSize(handle, previous.width(), previous.height());
 		SDLVideo.SDL_SetWindowPosition(handle, previous.x(), previous.y());

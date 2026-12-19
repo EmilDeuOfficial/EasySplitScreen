@@ -28,6 +28,7 @@ public final class GuestClient {
 	private static volatile JoinOrder order;
 	private static volatile boolean hostGone;
 
+	private static long hostPid;
 	private static boolean loaded;
 	private static boolean prepared;
 	private static boolean connecting;
@@ -43,6 +44,8 @@ public final class GuestClient {
 	}
 
 	static void init() {
+		hostPid = Long.parseLong(System.getenv(GuestLauncher.HOST_PID_ENV));
+
 		Thread reader = new Thread(GuestClient::readHost, "EasySplitScreen host pipe");
 		reader.setDaemon(true);
 		reader.start();
@@ -83,6 +86,10 @@ public final class GuestClient {
 			SplitWindow.place(minecraft, order.area());
 		}
 
+		if (shown) {
+			WindowLayer.update(minecraft, hostPid);
+		}
+
 		if (!minecraft.isGameLoadFinished() || minecraft.gui.overlay() != null) {
 			return;
 		}
@@ -108,16 +115,16 @@ public final class GuestClient {
 			// Any screen will do: other mods replace the title screen or put their own in front.
 			if (++ticks >= TICKS_BEFORE_CONNECT) {
 				connecting = true;
-				connect(minecraft, join.port());
+				connect(minecraft, join.port(), join.world());
 			}
 		} else if (connecting && minecraft.gui.screen() instanceof DisconnectedScreen) {
 			minecraft.stop();
 		}
 	}
 
-	private static void connect(Minecraft minecraft, int port) {
+	private static void connect(Minecraft minecraft, int port, String world) {
 		String address = "127.0.0.1:" + port;
 		ConnectScreen.startConnecting(new TitleScreen(), minecraft, ServerAddress.parseString(address),
-				new ServerData("EasySplitScreen", address, ServerData.Type.LAN), false, null);
+				new ServerData("EasySplitScreen", world, ServerData.Type.LAN), false, null);
 	}
 }

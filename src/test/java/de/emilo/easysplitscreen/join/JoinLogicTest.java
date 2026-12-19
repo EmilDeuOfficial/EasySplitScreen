@@ -10,10 +10,11 @@ import org.junit.jupiter.api.Test;
 class JoinLogicTest {
 	@Test
 	void orderSurvivesTheWire() {
-		JoinOrder order = new JoinOrder(25565, "abc123", new ScreenArea(0, 515, 1920, 515), 60, "f00d-1");
+		JoinOrder order = new JoinOrder(25565, "abc123", new ScreenArea(0, 540, 1920, 540), 60, "f00d-1", JoinOrder.worldLabel("My World (2)"));
+		assertEquals("splitscreen-My_World__2_", order.world());
 		assertEquals(order, JoinOrder.parse(order.line()));
 
-		JoinOrder keyboard = new JoinOrder(1, "t", new ScreenArea(-1920, 0, 960, 1080), 144, null);
+		JoinOrder keyboard = new JoinOrder(1, "t", new ScreenArea(-1920, 0, 960, 1080), 144, null, "splitscreen-a");
 		assertEquals(keyboard, JoinOrder.parse(keyboard.line()));
 		assertNull(JoinOrder.parse("something else"));
 		assertNull(JoinOrder.parse("JOIN 1 2"));

@@ -90,7 +90,8 @@ Alias: `/ess`
 | Fabric API | Latest for 26.4 |
 | Java | 25+ |
 | Mod Menu | Optional, for the settings screen |
-| Controlify and YACL | Needed to play with controllers |
+| Controlify | **Required** |
+| YACL | **Required** |
 | Sodium, Iris | Optional, recommended |
 
 > **Forge, NeoForge and Quilt are not supported.** A signed in Minecraft account is required to start split screen.
