@@ -21,6 +21,14 @@ class JoinLogicTest {
 	}
 
 	@Test
+	void controllerHandedOverLaterSurvivesTheWire() {
+		assertEquals("f00d-1", JoinOrder.parsePad(JoinOrder.padLine("f00d-1")));
+		assertNull(JoinOrder.parsePad("PAD"));
+		assertNull(JoinOrder.parsePad(new JoinOrder(1, "t", new ScreenArea(0, 0, 1, 1), 60, null, "w").line()));
+		assertNull(JoinOrder.parse(JoinOrder.padLine("f00d-1")));
+	}
+
+	@Test
 	void withoutControllerSupportEveryControllerCanJoin() {
 		PadOwner owner = new PadOwner();
 		assertEquals(PadOwner.Press.HOST, owner.press("one", false, false));

@@ -26,6 +26,8 @@ public final class GuestClient {
 	private static final int TICKS_BEFORE_CONNECT = 5;
 
 	private static volatile JoinOrder order;
+	/** A controller handed over after the order, not yet applied. */
+	private static volatile String latePad;
 	private static volatile boolean hostGone;
 
 	private static long hostPid;
@@ -64,6 +66,8 @@ public final class GuestClient {
 				if (received != null) {
 					GuestAccess.setOwnTicket(received.ticket());
 					order = received;
+				} else if (JoinOrder.parsePad(line) != null) {
+					latePad = JoinOrder.parsePad(line);
 				}
 			}
 		} catch (IOException e) {
@@ -111,6 +115,9 @@ public final class GuestClient {
 			Settings.override(Settings.get().withFpsLimit(join.fpsLimit()));
 			SplitOptions.apply(minecraft);
 			ControlifyBridge.useInGuest(join.pad());
+		} else if (latePad != null) {
+			ControlifyBridge.useInGuest(latePad);
+			latePad = null;
 		} else if (!connecting && minecraft.level == null) {
 			// Any screen will do: other mods replace the title screen or put their own in front.
 			if (++ticks >= TICKS_BEFORE_CONNECT) {

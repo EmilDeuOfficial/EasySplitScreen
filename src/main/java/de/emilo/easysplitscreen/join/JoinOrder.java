@@ -10,9 +10,20 @@ import de.emilo.easysplitscreen.guest.ScreenArea;
  */
 public record JoinOrder(int port, String ticket, ScreenArea area, int fpsLimit, String pad, String world) {
 	private static final String COMMAND = "JOIN";
+	private static final String PAD_COMMAND = "PAD ";
 
 	public static String worldLabel(String worldFolder) {
 		return "splitscreen-" + worldFolder.replaceAll("[^A-Za-z0-9_-]", "_");
+	}
+
+	/** Sent when a controller for player 2 shows up after they were told to join. */
+	public static String padLine(String pad) {
+		return PAD_COMMAND + pad;
+	}
+
+	public static String parsePad(String line) {
+		String trimmed = line.trim();
+		return trimmed.startsWith(PAD_COMMAND) ? trimmed.substring(PAD_COMMAND.length()).trim() : null;
 	}
 
 	public String line() {

@@ -48,6 +48,10 @@ final class Lobby {
 		return Pads.connected().stream().filter(pad -> !pad.equals(OWNER.hostPad())).findFirst().orElse(null);
 	}
 
+	static boolean hostPlaysWithPad() {
+		return OWNER.hostPad() != null;
+	}
+
 	private static void tick(Minecraft minecraft) {
 		List<Pads.Press> presses = Pads.poll();
 
@@ -109,6 +113,11 @@ final class Lobby {
 	}
 
 	private static void handle(Minecraft minecraft, Pads.Press press) {
+		if (press.pad().equals(HostSession.guestPad())) {
+			// Player 2's controller never becomes player 1's.
+			return;
+		}
+
 		if (menu != null) {
 			if (press.pad().equals(joiningPad) && press.key() != null) {
 				JoinMenu.Result result = menu.press(press.key());

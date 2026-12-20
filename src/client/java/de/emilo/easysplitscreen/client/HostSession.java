@@ -48,6 +48,7 @@ final class HostSession {
 	private static State state = State.IDLE;
 	private static Process guest;
 	private static String guestName;
+	private static String guestPad;
 	private static int ticks;
 	private static long joinStarted;
 
@@ -66,6 +67,11 @@ final class HostSession {
 		return guestName;
 	}
 
+	/** The controller of player 2 while they play, null if they have none. */
+	static String guestPad() {
+		return guestPad;
+	}
+
 	/** Starts the second client hidden in the background, so that joining later is quick. */
 	static void prepare(Minecraft minecraft) {
 		if (state != State.IDLE || guest != null || minecraft.getSingleplayerServer() == null) {
@@ -73,9 +79,9 @@ final class HostSession {
 		}
 
 		try {
-			// With a free controller, the guest window must not take keyboard and mouse away from player 1.
+			// The guest window must not take keyboard and mouse away from a player 1 who uses them.
 			spawn(minecraft, Settings.get().guestName(),
-					Lobby.freePad() == null ? Map.of() : Map.of("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0"), null);
+					Lobby.hostPlaysWithPad() ? Map.of() : Map.of("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0"), null);
 		} catch (IOException | RuntimeException e) {
 			LOGGER.warn("Could not prepare the second player", e);
 		}
@@ -155,7 +161,8 @@ final class HostSession {
 				// Keep the host in control of keyboard and mouse when player 2 has a controller.
 				Map<String, String> env = new HashMap<>(extraEnv);
 
-				if (pad != null) {
+				// Only a player 2 without controller next to a player 1 with one needs keyboard and mouse.
+				if (pad != null || !Lobby.hostPlaysWithPad()) {
 					env.put("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0");
 				}
 
@@ -169,9 +176,8 @@ final class HostSession {
 			JoinOrder order = new JoinOrder(port, GuestAccess.TICKETS.issue(name), config.layout().guest(screen),
 					config.fpsLimit(), pad,
 					JoinOrder.worldLabel(server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName().toString()));
-			OutputStream input = guest.getOutputStream();
-			input.write((order.line() + "\n").getBytes(StandardCharsets.UTF_8));
-			input.flush();
+			tell(order.line());
+			guestPad = pad;
 			state = State.JOINING;
 			ticks = 0;
 		} catch (IOException | RuntimeException e) {
@@ -179,6 +185,29 @@ final class HostSession {
 			discard();
 			end(minecraft);
 			message(minecraft, "easysplitscreen.error.start");
+		}
+	}
+
+	private static void tell(String line) throws IOException {
+		OutputStream input = guest.getOutputStream();
+		input.write((line + "\n").getBytes(StandardCharsets.UTF_8));
+		input.flush();
+	}
+
+	/** A controller may be switched on after player 2 joined, or be recognised late. */
+	private static void handOverController() {
+		String free = Lobby.freePad();
+
+		if (guestPad != null || free == null || guest == null) {
+			return;
+		}
+
+		try {
+			tell(JoinOrder.padLine(free));
+			guestPad = free;
+			LOGGER.info("Controller {} goes to {}", free, guestName);
+		} catch (IOException e) {
+			LOGGER.warn("Could not hand the controller over", e);
 		}
 	}
 
@@ -209,6 +238,7 @@ final class HostSession {
 
 		if ((state == State.JOINING || state == State.SPLIT) && guest != null) {
 			WindowLayer.update(minecraft, guest.pid());
+			handOverController();
 		}
 
 		if (server == null) {
@@ -307,6 +337,7 @@ final class HostSession {
 		}
 
 		state = State.IDLE;
+		guestPad = null;
 		GuestAccess.setGuestName(null);
 		SplitOptions.restore();
 		SplitWindow.restore(minecraft);
