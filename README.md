@@ -1,21 +1,13 @@
-## EasySplitScreen
+# EasySplitScreen
 
 Split screen for a second player, started from your running Minecraft game. Player 2 gets a game
 of their own on the same computer, with their own settings, HUD and graphics options.
 
 No second account needed. Sodium and Iris keep working for both players.
 
-<p align="center">
-  <a href="https://ko-fi.com/emildeu"><img src="https://storage.ko-fi.com/cdn/kofi3.png?v=6" alt="Support me on Ko-fi" height="60"></a>
-</p>
-
 ---
 
-> Early prototype. Not yet tested with two physical controllers.
-
----
-
-### Features
+## Features
 
 - **Join like on consoles** - press Options (Start) on a free controller, pick a name, done
 - **Or use the pause menu** - the second game joins your world on its own and both windows arrange themselves
@@ -24,11 +16,13 @@ No second account needed. Sodium and Iris keep working for both players.
 - **Top and bottom, like on consoles** - side by side can be selected instead
 - **No second account** - choose a name for player 2
 - **Separate settings** - player 2 has an own game folder, so mods, HUD and shaders are configured independently
+- **Whole screen** - the two windows cover the task bar, and player 1 goes back to fullscreen afterwards
+- **DeuClient cosmetics** - with DeuClient, both players see each other's cape, wings and wing size
 - **Only this computer can use the pass** - your world is opened on 127.0.0.1 and the guest needs a one-time ticket
 
 ---
 
-### Configuration
+## Configuration
 
 Change the settings with Mod Menu, or edit `config/easysplitscreen.properties`:
 
@@ -59,13 +53,13 @@ A waiting player 2 uses roughly 1.5 GB of memory. `profiles` holds the names off
 
 ---
 
-### Permissions
+## Permissions
 
 None. This is a client mod and works only in your own singleplayer world.
 
 ---
 
-### Commands
+## Commands
 
 | Command | Description |
 |---|---|
@@ -78,7 +72,7 @@ Alias: `/ess`
 
 ---
 
-### Requirements
+## Requirements
 
 | | |
 |---|---|
@@ -95,7 +89,7 @@ Alias: `/ess`
 
 ---
 
-### How it works
+## How it works
 
 The mod starts a second Minecraft client with the same Java runtime, mods and launch options as
 yours, but with its own game folder in `easysplitscreen/guests/<name>/`. Your access token is
@@ -105,6 +99,6 @@ usual, and nobody can join under the host's name.
 
 ---
 
-### Source
+## Source
 
 [github.com/EmilDeuOfficial/EasySplitScreen](https://github.com/EmilDeuOfficial/EasySplitScreen)

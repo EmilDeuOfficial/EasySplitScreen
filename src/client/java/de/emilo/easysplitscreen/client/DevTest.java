@@ -65,6 +65,11 @@ final class DevTest {
 				logCosmetics(minecraft);
 			}
 
+			if (joined[0] == 20 * 45) {
+				Screenshot.grab(minecraft, false);
+				log("Guest screenshot of player 1");
+			}
+
 			if (file != null && joined[0] == SETTLE_TICKS) {
 				FrameBench.measure(Path.of(file), SECONDS);
 			} else if (file != null && joined[0] == SETTLE_TICKS + 20 * (SECONDS + 3)) {
@@ -125,7 +130,7 @@ final class DevTest {
 				IntegratedServer server = minecraft.getSingleplayerServer();
 
 				if (server.getPlayerCount() == 2) {
-					prepareScene(minecraft);
+					faceEachOther(minecraft, false);
 					next();
 				} else if (ticks > 20 * 180) {
 					log("Second player never arrived");
@@ -133,6 +138,14 @@ final class DevTest {
 				}
 			}
 			case 5 -> {
+				if (ticks == 20 * 20) {
+					Screenshot.grab(minecraft, false);
+					log("Host screenshot of player 2");
+				} else if (ticks == 20 * 25) {
+					// Now player 2 stands behind and sees player 1.
+					faceEachOther(minecraft, true);
+				}
+
 				if (ticks > SETTLE_TICKS) {
 					logCosmetics(minecraft);
 					changeWingSize();
@@ -220,6 +233,19 @@ final class DevTest {
 		} catch (ReflectiveOperationException e) {
 			log("Cannot ask DeuCore: " + e);
 		}
+	}
+
+	/** Both on a platform looking the same way, so that the one behind sees the other's back. */
+	private static void faceEachOther(Minecraft minecraft, boolean hostInFront) {
+		IntegratedServer server = minecraft.getSingleplayerServer();
+		String host = minecraft.player.getGameProfile().name();
+		server.execute(() -> {
+			for (String command : new String[] {"fill -6 149 -6 6 149 10 smooth_stone", "gamemode creative @a",
+					"tp " + host + " 0.5 150 " + (hostInFront ? "3.5" : "0.5") + " 0 8",
+					"tp Player2 0.5 150 " + (hostInFront ? "0.5" : "3.5") + " 0 8"}) {
+				server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), command);
+			}
+		});
 	}
 
 	private static void logWindow(Minecraft minecraft, String moment) {

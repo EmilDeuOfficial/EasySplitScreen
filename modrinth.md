@@ -14,10 +14,6 @@ No second account needed. Sodium and Iris keep working for both players.
 
 ---
 
-> Early prototype. Not yet tested with two physical controllers.
-
----
-
 ### Features
 
 - **Join like on consoles** - press Options (Start) on a free controller, pick a name, done
@@ -27,6 +23,8 @@ No second account needed. Sodium and Iris keep working for both players.
 - **Top and bottom, like on consoles** - side by side can be selected instead
 - **No second account** - choose a name for player 2
 - **Separate settings** - player 2 has an own game folder, so mods, HUD and shaders are configured independently
+- **Whole screen** - the two windows cover the task bar, and player 1 goes back to fullscreen afterwards
+- **DeuClient cosmetics** - with DeuClient, both players see each other's cape, wings and wing size
 - **Only this computer can use the pass** - your world is opened on 127.0.0.1 and the guest needs a one-time ticket
 
 ---

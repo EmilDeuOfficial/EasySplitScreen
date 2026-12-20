@@ -1,8 +1,8 @@
 package de.emilo.easysplitscreen.client;
 
+import de.emilo.easysplitscreen.cosmetics.Records;
 import de.emilo.easysplitscreen.cosmetics.WingShape;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Method;
+import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -26,14 +26,15 @@ final class DeuCoreWings {
 	private static final int CHECK_TICKS = 5;
 	private static final int REPEAT_TICKS = 40;
 
-	record Mine(float scale, boolean insteadOfElytra) implements CustomPacketPayload {
+	record Mine(float scale, boolean insteadOfElytra, boolean aura) implements CustomPacketPayload {
 		static final Type<Mine> TYPE = new Type<>(Identifier.fromNamespaceAndPath("easysplitscreen", "wings"));
 		static final StreamCodec<RegistryFriendlyByteBuf, Mine> CODEC = StreamCodec.of(
 				(buf, p) -> {
 					buf.writeFloat(p.scale);
 					buf.writeBoolean(p.insteadOfElytra);
+					buf.writeBoolean(p.aura);
 				},
-				buf -> new Mine(buf.readFloat(), buf.readBoolean()));
+				buf -> new Mine(buf.readFloat(), buf.readBoolean(), buf.readBoolean()));
 
 		@Override
 		public Type<Mine> type() {
@@ -41,15 +42,16 @@ final class DeuCoreWings {
 		}
 	}
 
-	record Theirs(UUID player, float scale, boolean insteadOfElytra) implements CustomPacketPayload {
+	record Theirs(UUID player, float scale, boolean insteadOfElytra, boolean aura) implements CustomPacketPayload {
 		static final Type<Theirs> TYPE = new Type<>(Identifier.fromNamespaceAndPath("easysplitscreen", "wings_of"));
 		static final StreamCodec<RegistryFriendlyByteBuf, Theirs> CODEC = StreamCodec.of(
 				(buf, p) -> {
 					UUIDUtil.STREAM_CODEC.encode(buf, p.player);
 					buf.writeFloat(p.scale);
 					buf.writeBoolean(p.insteadOfElytra);
+					buf.writeBoolean(p.aura);
 				},
-				buf -> new Theirs(UUIDUtil.STREAM_CODEC.decode(buf), buf.readFloat(), buf.readBoolean()));
+				buf -> new Theirs(UUIDUtil.STREAM_CODEC.decode(buf), buf.readFloat(), buf.readBoolean(), buf.readBoolean()));
 
 		@Override
 		public Type<Theirs> type() {
@@ -73,7 +75,7 @@ final class DeuCoreWings {
 		PayloadTypeRegistry.clientboundPlay().register(Theirs.TYPE, Theirs.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(Mine.TYPE, (mine, context) -> {
-			Theirs theirs = new Theirs(context.player().getUUID(), mine.scale(), mine.insteadOfElytra());
+			Theirs theirs = new Theirs(context.player().getUUID(), mine.scale(), mine.insteadOfElytra(), mine.aura());
 
 			for (ServerPlayer player : context.server().getPlayerList().getPlayers()) {
 				if (player != context.player() && ServerPlayNetworking.canSend(player, Theirs.TYPE)) {
@@ -83,7 +85,7 @@ final class DeuCoreWings {
 		});
 
 		ClientPlayNetworking.registerGlobalReceiver(Theirs.TYPE, (theirs, context) ->
-				apply(theirs.player(), new WingShape(theirs.scale(), theirs.insteadOfElytra())));
+				apply(theirs.player(), new WingShape(theirs.scale(), theirs.insteadOfElytra(), theirs.aura())));
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> send());
 	}
 
@@ -96,14 +98,23 @@ final class DeuCoreWings {
 			Class<?> config = deucore("DeuConfig");
 			Object settings = config.getMethod("get").invoke(null);
 			WingShape shape = new WingShape(config.getField("wingScale").getFloat(settings),
-					config.getField("elytraWings").getBoolean(settings));
+					config.getField("elytraWings").getBoolean(settings), optional(config, settings, "auraParticles"));
 
 			if (!shape.equals(sent) || ticks % REPEAT_TICKS == 0) {
 				sent = shape;
-				ClientPlayNetworking.send(new Mine(shape.scale(), shape.insteadOfElytra()));
+				ClientPlayNetworking.send(new Mine(shape.scale(), shape.insteadOfElytra(), shape.aura()));
 			}
 		} catch (ReflectiveOperationException | RuntimeException e) {
 			fail(e);
+		}
+	}
+
+	/** A setting that older DeuCore versions do not have. */
+	private static boolean optional(Class<?> config, Object settings, String name) throws IllegalAccessException {
+		try {
+			return config.getField(name).getBoolean(settings);
+		} catch (NoSuchFieldException e) {
+			return false;
 		}
 	}
 
@@ -117,11 +128,11 @@ final class DeuCoreWings {
 			Class<?> cosmetics = deucore("cosmetics.Cosmetics");
 			Class<?> loadout = deucore("cosmetics.Cosmetics$Loadout");
 			Class<?> online = deucore("cosmetics.Cosmetics$Online");
-			Constructor<?> create = online.getConstructor(loadout, boolean.class, float.class);
-			Method store = cosmetics.getMethod("setOnline", UUID.class, online);
 			// Cape and wings themselves arrive through DeuCore's own messages, which take precedence.
-			Object nothing = loadout.getConstructor(String.class, String.class).newInstance("", "");
-			store.invoke(null, player, create.newInstance(nothing, shape.insteadOfElytra(), shape.scale()));
+			Object nothing = Records.create(loadout, Map.of("cape", "", "wings", ""));
+			Object theirs = Records.create(online, Map.of("loadout", nothing, "elytraWings", shape.insteadOfElytra(),
+					"wingScale", shape.scale(), "aura", shape.aura()));
+			cosmetics.getMethod("setOnline", UUID.class, online).invoke(null, player, theirs);
 		} catch (ReflectiveOperationException | RuntimeException e) {
 			fail(e);
 		}
