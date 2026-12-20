@@ -33,11 +33,14 @@ guestMemoryMb=0
 fpsLimit=60
 prepare=AUTO
 profiles=Player2
+playerOne=KEYBOARD
 ```
 
 `layout` is `STACKED` or `SIDE_BY_SIDE`. A memory value of `0` picks the amount automatically.
 `prepare` is `AUTO` (load player 2 in the background when a controller is free), `ALWAYS` or `OFF`.
 A waiting player 2 uses roughly 1.5 GB of memory. `profiles` holds the names offered when joining.
+`playerOne` says what player 1 plays with: `KEYBOARD` (every controller belongs to player 2) or
+`CONTROLLER` (player 1 keeps the controller they use, the next one joins).
 
 ### Joining
 

@@ -33,6 +33,7 @@ public final class GuestClient {
 	private static long hostPid;
 	private static boolean loaded;
 	private static boolean prepared;
+	private static boolean inputSeen;
 	private static boolean connecting;
 	private static boolean shown;
 	private static int ticks;
@@ -92,6 +93,11 @@ public final class GuestClient {
 
 		if (shown) {
 			WindowLayer.update(minecraft, hostPid);
+		}
+
+		if (!inputSeen && prepared && ControlifyBridge.playingWithController()) {
+			inputSeen = true;
+			LoggerFactory.getLogger("easysplitscreen").info("Controller input arrives in the second window");
 		}
 
 		if (!minecraft.isGameLoadFinished() || minecraft.gui.overlay() != null) {

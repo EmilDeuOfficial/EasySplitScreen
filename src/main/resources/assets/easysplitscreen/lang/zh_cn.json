@@ -30,5 +30,8 @@
   "easysplitscreen.lobby.join_new": "使用新名称加入",
   "easysplitscreen.lobby.choose": "A：加入   B：取消",
   "easysplitscreen.lobby.keys": "A：输入  X：删除  Y：大小写  START：加入",
-  "easysplitscreen.lobby.joining": "%s 正在加入... %s 秒"
+  "easysplitscreen.lobby.joining": "%s 正在加入... %s 秒",
+  "easysplitscreen.settings.player_one": "玩家1使用",
+  "easysplitscreen.settings.player_one.keyboard": "键盘和鼠标",
+  "easysplitscreen.settings.player_one.controller": "手柄"
 }

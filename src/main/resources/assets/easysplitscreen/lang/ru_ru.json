@@ -30,5 +30,8 @@
   "easysplitscreen.lobby.join_new": "Войти с новым именем",
   "easysplitscreen.lobby.choose": "A: войти   B: отмена",
   "easysplitscreen.lobby.keys": "A: буква  X: стереть  Y: регистр  START: войти",
-  "easysplitscreen.lobby.joining": "%s входит... %s с"
+  "easysplitscreen.lobby.joining": "%s входит... %s с",
+  "easysplitscreen.settings.player_one": "Игрок 1 играет на",
+  "easysplitscreen.settings.player_one.keyboard": "Клавиатуре и мыши",
+  "easysplitscreen.settings.player_one.controller": "Геймпаде"
 }

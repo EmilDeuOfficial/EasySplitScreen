@@ -58,6 +58,13 @@ public class SettingsScreen extends Screen {
 				.create(0, 0, WIDTH, 20, Component.translatable("easysplitscreen.settings.layout"),
 						(button, value) -> Settings.set(Settings.get().withLayout(value))));
 
+		rows.addChild(CycleButton
+				.builder((SplitConfig.PlayerOne value) -> Component.translatable(
+						"easysplitscreen.settings.player_one." + value.name().toLowerCase(Locale.ROOT)), config.playerOne())
+				.withValues(SplitConfig.PlayerOne.values())
+				.create(0, 0, WIDTH, 20, Component.translatable("easysplitscreen.settings.player_one"),
+						(button, value) -> Settings.set(Settings.get().withPlayerOne(value))));
+
 		rows.addChild(new StringWidget(Component.translatable("easysplitscreen.settings.name"), font));
 		EditBox box = new EditBox(font, WIDTH, 20, Component.translatable("easysplitscreen.settings.name"));
 		box.setMaxLength(16);

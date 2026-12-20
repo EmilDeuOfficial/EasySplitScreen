@@ -18,16 +18,21 @@ import java.util.Properties;
  * @param fpsLimit frame rate limit of both clients while the screen is split
  * @param prepare when to start the second client in the background so that joining is quick
  * @param profiles names offered when joining
+ * @param playerOne what player 1 plays with; decides who a controller belongs to
  */
 public record SplitConfig(SplitLayout layout, String guestName, int guestMemoryMb, int fpsLimit, Prepare prepare,
-		List<String> profiles) {
+		List<String> profiles, PlayerOne playerOne) {
+	public enum PlayerOne {
+		KEYBOARD, CONTROLLER
+	}
+
 	public enum Prepare {
 		/** When a controller is free for a second player. */
 		AUTO, ALWAYS, OFF
 	}
 
 	public static final SplitConfig DEFAULT = new SplitConfig(SplitLayout.STACKED, "Player2", 0, 60, Prepare.AUTO,
-			List.of("Player2"));
+			List.of("Player2"), PlayerOne.KEYBOARD);
 
 	/** Minecraft treats this limit as unlimited. */
 	public static final int UNLIMITED_FPS = 260;
@@ -35,19 +40,23 @@ public record SplitConfig(SplitLayout layout, String guestName, int guestMemoryM
 	private static final int MAX_PROFILES = 8;
 
 	public SplitConfig withLayout(SplitLayout value) {
-		return new SplitConfig(value, guestName, guestMemoryMb, fpsLimit, prepare, profiles);
+		return new SplitConfig(value, guestName, guestMemoryMb, fpsLimit, prepare, profiles, playerOne);
 	}
 
 	public SplitConfig withMemory(int value) {
-		return new SplitConfig(layout, guestName, value, fpsLimit, prepare, profiles);
+		return new SplitConfig(layout, guestName, value, fpsLimit, prepare, profiles, playerOne);
 	}
 
 	public SplitConfig withFpsLimit(int value) {
-		return new SplitConfig(layout, guestName, guestMemoryMb, value, prepare, profiles);
+		return new SplitConfig(layout, guestName, guestMemoryMb, value, prepare, profiles, playerOne);
 	}
 
 	public SplitConfig withPrepare(Prepare value) {
-		return new SplitConfig(layout, guestName, guestMemoryMb, fpsLimit, value, profiles);
+		return new SplitConfig(layout, guestName, guestMemoryMb, fpsLimit, value, profiles, playerOne);
+	}
+
+	public SplitConfig withPlayerOne(PlayerOne value) {
+		return new SplitConfig(layout, guestName, guestMemoryMb, fpsLimit, prepare, profiles, value);
 	}
 
 	/** Remembers the name and moves it to the front of the list. */
@@ -56,7 +65,7 @@ public record SplitConfig(SplitLayout layout, String guestName, int guestMemoryM
 		names.removeIf(name::equalsIgnoreCase);
 		names.addFirst(name);
 		return new SplitConfig(layout, name, guestMemoryMb, fpsLimit, prepare,
-				List.copyOf(names.subList(0, Math.min(names.size(), MAX_PROFILES))));
+				List.copyOf(names.subList(0, Math.min(names.size(), MAX_PROFILES))), playerOne);
 	}
 
 	public static SplitConfig load(Path file) throws IOException {
@@ -81,7 +90,7 @@ public record SplitConfig(SplitLayout layout, String guestName, int guestMemoryM
 				memory == 0 || (memory >= 1024 && memory <= 16384) ? memory : DEFAULT.guestMemoryMb,
 				fps >= 30 && fps <= UNLIMITED_FPS ? fps : DEFAULT.fpsLimit,
 				option(Prepare.values(), properties.getProperty("prepare"), DEFAULT.prepare),
-				names);
+				names, option(PlayerOne.values(), properties.getProperty("playerOne"), DEFAULT.playerOne));
 
 		return names.isEmpty() ? config.withGuest(config.guestName) : config;
 	}
@@ -94,6 +103,7 @@ public record SplitConfig(SplitLayout layout, String guestName, int guestMemoryM
 		properties.setProperty("fpsLimit", Integer.toString(fpsLimit));
 		properties.setProperty("prepare", prepare.name());
 		properties.setProperty("profiles", String.join(",", profiles));
+		properties.setProperty("playerOne", playerOne.name());
 		Files.createDirectories(file.toAbsolutePath().getParent());
 
 		try (Writer writer = Files.newBufferedWriter(file)) {

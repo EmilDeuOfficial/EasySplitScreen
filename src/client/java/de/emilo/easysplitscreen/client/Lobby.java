@@ -1,9 +1,10 @@
 package de.emilo.easysplitscreen.client;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import de.emilo.easysplitscreen.guest.SplitConfig;
 import de.emilo.easysplitscreen.join.JoinMenu;
-import de.emilo.easysplitscreen.join.PadOwner;
+import de.emilo.easysplitscreen.join.PadRules;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -23,15 +24,16 @@ import org.slf4j.LoggerFactory;
  */
 final class Lobby {
 	private static final int PREPARE_AFTER_TICKS = 20 * 8;
-	private static final int KEYBOARD_MEMORY_TICKS = 20 * 30;
+	/** How far back to look for player 1's controller: a press on another one may just have switched it. */
+	private static final int SETTLE_TICKS = 10;
 
 	private static final Logger LOGGER = LoggerFactory.getLogger("easysplitscreen");
-	private static final PadOwner OWNER = new PadOwner();
+	private static final Deque<String> RECENT_PADS = new ArrayDeque<>();
+	private static String hostPad;
 	private static JoinMenu menu;
 	private static String joiningPad;
 	private static int menuTicks;
 	private static int worldTicks;
-	private static int keyboardTick = -KEYBOARD_MEMORY_TICKS;
 	private static boolean preparedOnce;
 
 	private Lobby() {
@@ -45,11 +47,11 @@ final class Lobby {
 
 	/** A controller player 1 is not using, for player 2 when joining by mouse. */
 	static String freePad() {
-		return Pads.connected().stream().filter(pad -> !pad.equals(OWNER.hostPad())).findFirst().orElse(null);
+		return PadRules.freePad(hostPad, Pads.connected());
 	}
 
 	static boolean hostPlaysWithPad() {
-		return OWNER.hostPad() != null;
+		return hostPad != null;
 	}
 
 	private static void tick(Minecraft minecraft) {
@@ -60,25 +62,24 @@ final class Lobby {
 			return;
 		}
 
-		worldTicks++;
+		if (++worldTicks == 1) {
+			ControlifyBridge.repairHost();
+		}
 
-		// Read the keys themselves: Controlify presses the game's key bindings for its controller.
-		if (InputConstants.isKeyDown(InputConstants.KEY_W) || InputConstants.isKeyDown(InputConstants.KEY_A)
-				|| InputConstants.isKeyDown(InputConstants.KEY_S) || InputConstants.isKeyDown(InputConstants.KEY_D)
-				|| InputConstants.isKeyDown(InputConstants.KEY_SPACE)) {
-			OWNER.keyboardUsed();
-			keyboardTick = worldTicks;
+		// Player 1's controller stays the same while a player is joining or playing.
+		if (menu == null && !HostSession.isActive()) {
+			updateHostPad();
 		}
 
 		for (Pads.Press press : presses) {
 			handle(minecraft, press);
 		}
 
-		// Controlify must not let the second controller play as player 1.
-		if (OWNER.hostPad() != null) {
-			ControlifyBridge.pinHost(OWNER.hostPad());
-		} else if (menu != null || HostSession.isActive()) {
-			ControlifyBridge.pinHost(null);
+		// Controlify must not let player 2's controller play as player 1.
+		if (menu != null || HostSession.isActive()) {
+			ControlifyBridge.pinHost(hostPad);
+		} else {
+			ControlifyBridge.releaseHost();
 		}
 
 		// The same button press may have opened player 1's pause menu just before.
@@ -94,6 +95,17 @@ final class Lobby {
 		}
 	}
 
+	private static void updateHostPad() {
+		RECENT_PADS.addLast(String.valueOf(ControlifyBridge.currentPad()));
+
+		if (RECENT_PADS.size() > SETTLE_TICKS) {
+			RECENT_PADS.removeFirst();
+		}
+
+		boolean controller = Settings.get().playerOne() == SplitConfig.PlayerOne.CONTROLLER;
+		hostPad = PadRules.hostPad(controller, RECENT_PADS.getFirst(), Pads.connected());
+	}
+
 	private static boolean wantsPreparedGuest() {
 		SplitConfig.Prepare prepare = Settings.get().prepare();
 		return prepare == SplitConfig.Prepare.ALWAYS || (prepare == SplitConfig.Prepare.AUTO && freePad() != null);
@@ -105,19 +117,14 @@ final class Lobby {
 		}
 
 		worldTicks = 0;
-		keyboardTick = -KEYBOARD_MEMORY_TICKS;
 		preparedOnce = false;
 		menu = null;
-		OWNER.reset();
+		hostPad = null;
+		RECENT_PADS.clear();
 		ControlifyBridge.releaseHost();
 	}
 
 	private static void handle(Minecraft minecraft, Pads.Press press) {
-		if (press.pad().equals(HostSession.guestPad())) {
-			// Player 2's controller never becomes player 1's.
-			return;
-		}
-
 		if (menu != null) {
 			if (press.pad().equals(joiningPad) && press.key() != null) {
 				JoinMenu.Result result = menu.press(press.key());
@@ -130,9 +137,7 @@ final class Lobby {
 					}
 				}
 			}
-		} else if (OWNER.press(press.pad(), press.key() == JoinMenu.Key.START,
-				ControlifyBridge.available() && worldTicks - keyboardTick > KEYBOARD_MEMORY_TICKS) == PadOwner.Press.JOIN
-				&& !HostSession.isActive()) {
+		} else if (press.key() == JoinMenu.Key.START && !press.pad().equals(hostPad) && !HostSession.isActive()) {
 			LOGGER.info("Controller {} asks to join", press.pad());
 			joiningPad = press.pad();
 			menu = new JoinMenu(Settings.get().profiles());

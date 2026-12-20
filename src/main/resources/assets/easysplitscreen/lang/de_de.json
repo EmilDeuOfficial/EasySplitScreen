@@ -30,5 +30,8 @@
   "easysplitscreen.lobby.join_new": "Mit neuem Namen beitreten",
   "easysplitscreen.lobby.choose": "A: beitreten   B: abbrechen",
   "easysplitscreen.lobby.keys": "A: Buchstabe  X: löschen  Y: groß/klein  START: los",
-  "easysplitscreen.lobby.joining": "%s tritt bei... %s s"
+  "easysplitscreen.lobby.joining": "%s tritt bei... %s s",
+  "easysplitscreen.settings.player_one": "Spieler 1 spielt mit",
+  "easysplitscreen.settings.player_one.keyboard": "Tastatur und Maus",
+  "easysplitscreen.settings.player_one.controller": "Controller"
 }

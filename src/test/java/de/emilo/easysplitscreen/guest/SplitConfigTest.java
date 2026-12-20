@@ -25,7 +25,8 @@ class SplitConfigTest {
 	void savesAndLoads() throws IOException {
 		Path file = dir.resolve("config").resolve("easysplitscreen.properties");
 		SplitConfig config = SplitConfig.DEFAULT.withLayout(SplitLayout.SIDE_BY_SIDE).withGuest("Alex_2")
-				.withMemory(3072).withFpsLimit(120).withPrepare(SplitConfig.Prepare.OFF);
+				.withMemory(3072).withFpsLimit(120).withPrepare(SplitConfig.Prepare.OFF)
+				.withPlayerOne(SplitConfig.PlayerOne.CONTROLLER);
 
 		config.save(file);
 

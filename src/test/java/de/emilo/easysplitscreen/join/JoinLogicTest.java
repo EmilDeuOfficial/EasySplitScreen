@@ -29,36 +29,20 @@ class JoinLogicTest {
 	}
 
 	@Test
-	void withoutControllerSupportEveryControllerCanJoin() {
-		PadOwner owner = new PadOwner();
-		assertEquals(PadOwner.Press.HOST, owner.press("one", false, false));
-		assertEquals(PadOwner.Press.JOIN, owner.press("one", true, false));
-		assertNull(owner.hostPad());
+	void withKeyboardAndMouseEveryControllerIsPlayerTwos() {
+		assertNull(PadRules.hostPad(false, "one", List.of("one")));
+		assertEquals("one", PadRules.freePad(null, List.of("one")));
+		assertNull(PadRules.freePad(null, List.of()));
 	}
 
 	@Test
-	void startOnAnotherControllerJoins() {
-		PadOwner owner = new PadOwner();
-		assertEquals(PadOwner.Press.HOST, owner.press("one", false, true));
-		assertEquals(PadOwner.Press.HOST, owner.press("one", true, true));
-		assertEquals(PadOwner.Press.JOIN, owner.press("two", true, true));
-		assertEquals("one", owner.hostPad());
-	}
-
-	@Test
-	void startOnAnUntouchedControllerJoins() {
-		PadOwner owner = new PadOwner();
-		assertEquals(PadOwner.Press.JOIN, owner.press("one", true, true));
-		assertNull(owner.hostPad());
-	}
-
-	@Test
-	void walkingWithTheKeyboardGivesTheControllerFree() {
-		PadOwner owner = new PadOwner();
-		owner.press("one", false, true);
-		owner.keyboardUsed();
-		assertNull(owner.hostPad());
-		assertEquals(PadOwner.Press.JOIN, owner.press("one", true, true));
+	void aPlayerOneWithControllerKeepsTheOneTheyUse() {
+		assertEquals("two", PadRules.hostPad(true, "two", List.of("one", "two")));
+		assertEquals("one", PadRules.hostPad(true, null, List.of("one", "two")));
+		assertEquals("one", PadRules.hostPad(true, "gone", List.of("one")));
+		assertNull(PadRules.hostPad(true, null, List.of()));
+		assertEquals("one", PadRules.freePad("two", List.of("one", "two")));
+		assertNull(PadRules.freePad("one", List.of("one")));
 	}
 
 	@Test

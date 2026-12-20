@@ -26,6 +26,52 @@ final class ControlifyBridge {
 		return !broken;
 	}
 
+	/** The controller this client used last, null if unknown. */
+	static String currentPad() {
+		if (broken) {
+			return null;
+		}
+
+		try {
+			return Controlify.instance().getCurrentController().map(controller -> controller.uid()).orElse(null);
+		} catch (Throwable e) {
+			fail(e);
+			return null;
+		}
+	}
+
+	/** True once this client is being played with its controller. */
+	static boolean playingWithController() {
+		if (broken) {
+			return false;
+		}
+
+		try {
+			return Controlify.instance().currentInputMode().isController();
+		} catch (Throwable e) {
+			fail(e);
+			return false;
+		}
+	}
+
+	/** Removes a lock that an earlier run saved to player 1's settings, for example after a crash. */
+	static void repairHost() {
+		if (broken || pinned) {
+			return;
+		}
+
+		try {
+			var config = Controlify.instance().config();
+
+			if (NONE.equals(config.getActiveProfile().controllerUid)) {
+				apply(null, config.getSettings().globalSettings().outOfFocusInput);
+				config.saveSafely();
+			}
+		} catch (Throwable e) {
+			fail(e);
+		}
+	}
+
 	/** Ties the host to its controller, or to none. Does nothing if that is already the case. */
 	static void pinHost(String pad) {
 		String uid = pad == null ? NONE : pad;
@@ -38,7 +84,8 @@ final class ControlifyBridge {
 			var config = Controlify.instance().config();
 
 			if (!pinned) {
-				previousUid = config.getActiveProfile().controllerUid;
+				String stored = config.getActiveProfile().controllerUid;
+				previousUid = NONE.equals(stored) ? null : stored;
 				previousOutOfFocus = config.getSettings().globalSettings().outOfFocusInput;
 				pinned = true;
 			}
@@ -59,6 +106,8 @@ final class ControlifyBridge {
 
 		try {
 			apply(previousUid, previousOutOfFocus);
+			// Controlify may have written the lock to disk in the meantime.
+			Controlify.instance().config().saveSafely();
 		} catch (Throwable e) {
 			fail(e);
 		}
