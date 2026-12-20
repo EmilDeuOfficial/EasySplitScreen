@@ -1,5 +1,6 @@
 package de.emilo.easysplitscreen.client;
 
+//? if >=26.3 {
 import org.lwjgl.sdl.SDLGamepad;
 import org.lwjgl.sdl.SDLJoystick;
 import org.lwjgl.sdl.SDL_VirtualJoystickDesc;
@@ -40,3 +41,5 @@ final class DevPad {
 		}
 	}
 }
+
+//?}

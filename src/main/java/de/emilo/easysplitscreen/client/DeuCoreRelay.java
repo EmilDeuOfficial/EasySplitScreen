@@ -44,7 +44,7 @@ final class DeuCoreRelay {
 			register();
 		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
-				send(server, RELAY.left(handler.player.getUUID(), online(server))));
+				send(server, RELAY.left(handler.getOwner().id(), online(server))));
 	}
 
 	private static void register() {
@@ -62,12 +62,21 @@ final class DeuCoreRelay {
 			remove = payload("Remove").getConstructor(UUID.class);
 
 			ServerPlayNetworking.registerGlobalReceiver(hello, (message, context) -> send(context.server(),
-					RELAY.hello(context.player().getUUID(), (String) read(message, "cape"), (String) read(message, "wings"),
+					RELAY.hello(uuidOf(context.player()), (String) read(message, "cape"), (String) read(message, "wings"),
 							online(context.server()))));
 			ServerPlayNetworking.registerGlobalReceiver(upload, (message, context) -> send(context.server(),
-					RELAY.cape(context.player().getUUID(), (byte[]) read(message, "png"), online(context.server()))));
+					RELAY.cape(uuidOf(context.player()), (byte[]) read(message, "png"), online(context.server()))));
 		} catch (ReflectiveOperationException | RuntimeException e) {
 			LoggerFactory.getLogger("easysplitscreen").warn("Cannot share DeuCore cosmetics", e);
+		}
+	}
+
+	/** Reads the id by name: some 26.1 builds of Fabric API leave a class off the compile path that javac would need to look at. */
+	static UUID uuidOf(Object player) {
+		try {
+			return (UUID) player.getClass().getMethod("getUUID").invoke(player);
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
 		}
 	}
 

@@ -113,6 +113,6 @@ public class SettingsScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		minecraft.gui.setScreen(parent);
+		ScreenAccess.set(minecraft, parent);
 	}
 }

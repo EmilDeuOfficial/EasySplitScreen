@@ -8,8 +8,10 @@ import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
 import net.minecraft.client.Minecraft;
+//? if >=26.3 {
 import org.lwjgl.sdl.SDLProperties;
 import org.lwjgl.sdl.SDLVideo;
+//?}
 import org.slf4j.LoggerFactory;
 
 /**
@@ -88,8 +90,12 @@ final class WindowLayer {
 	}
 
 	private static void place(Minecraft minecraft, long after) throws Throwable {
+		//? if >=26.3 {
 		long hwnd = SDLProperties.SDL_GetPointerProperty(SDLVideo.SDL_GetWindowProperties(minecraft.getWindow().handle()),
 				SDLVideo.SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0);
+		//?} else {
+		/*long hwnd = org.lwjgl.glfw.GLFWNativeWin32.glfwGetWin32Window(minecraft.getWindow().handle());
+		*///?}
 		int done = (int) setWindowPos.invokeExact(MemorySegment.ofAddress(hwnd), MemorySegment.ofAddress(after), 0, 0, 0, 0, FLAGS);
 	}
 

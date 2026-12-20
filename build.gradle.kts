@@ -1,37 +1,13 @@
 plugins {
-    // The version is set in settings.gradle.kts from gradle.properties.
-    id("net.fabricmc.fabric-loom")
+    id("dev.kikugie.loom-back-compat")
 }
 
-fun prop(name: String) = providers.gradleProperty(name).get()
+version = "${sc.properties["mod.version"]}+${sc.current.version}"
+base.archivesName = sc.properties["mod.name"]
 
-version = prop("mod_version")
-group = prop("maven_group")
-base.archivesName.set(prop("archives_base_name"))
-
-loom {
-    splitEnvironmentSourceSets()
-
-    mods {
-        register("easysplitscreen") {
-            sourceSet(sourceSets["main"])
-            sourceSet(sourceSets["client"])
-        }
-    }
-
-    runs {
-        named("client") {
-            // Separate from any real game directory.
-            runDir("run")
-
-            // Scripted test run: -PdevTest=<run name> [-PdevPrepare=OFF|ALWAYS]
-            providers.gradleProperty("devTest").orNull?.let { run ->
-                vmArg("-Deasysplitscreen.devTest=$run")
-                vmArg("-Deasysplitscreen.devSkipAccountCheck=true")
-                providers.gradleProperty("devPrepare").orNull?.let { vmArg("-Deasysplitscreen.devPrepare=$it") }
-            }
-        }
-    }
+val requiredJava: JavaVersion = when {
+    sc.current.parsed >= "26.1" -> JavaVersion.VERSION_25
+    else -> JavaVersion.VERSION_21
 }
 
 repositories {
@@ -48,45 +24,68 @@ repositories {
 }
 
 dependencies {
-    // Optional at runtime: only the settings screen hooks into it.
-    "clientCompileOnly"("com.terraformersmc:modmenu:${prop("modmenu_version")}")
-    // Optional at runtime: assigns one controller to each client.
-    "clientCompileOnly"("dev.isxander:controlify:${prop("controlify_version")}:fabric")
+    minecraft("com.mojang:minecraft:${sc.current.version}")
+    loomx.applyMojangMappings()
 
-    minecraft("com.mojang:minecraft:${prop("minecraft_version")}")
-    implementation("net.fabricmc:fabric-loader:${prop("loader_version")}")
-    implementation("net.fabricmc.fabric-api:fabric-api:${prop("fabric_version")}")
+    modImplementation("net.fabricmc:fabric-loader:${sc.properties["deps.fabric_loader"]}")
+    modImplementation("net.fabricmc.fabric-api:fabric-api:${sc.properties["deps.fabric_api"]}")
+
+    // Optional at runtime: only the settings screen hooks into it.
+    modCompileOnly("com.terraformersmc:modmenu:${sc.properties["deps.modmenu"]}")
+    // Assigns one controller to each client.
+    modCompileOnly("dev.isxander:controlify:${sc.properties["deps.controlify"]}:fabric")
 
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-tasks.processResources {
-    val modVersion = version.toString()
-    inputs.property("version", modVersion)
-    filteringCharset = "UTF-8"
-    filesMatching("fabric.mod.json") {
-        expand("version" to modVersion)
+// Fabric API 0.145 (26.1, 26.1.1) injects an interface into Entity that is missing from its compile classpath.
+if (sc.current.parsed < "26.1.2") {
+    val stub = sourceSets.create("stub")
+    dependencies { compileOnly(stub.output) }
+}
+
+loom {
+    runConfigs.all {
+        // One folder per version, because each needs mods built for it. 26.4 keeps the original "run".
+        runDirectory = rootProject.file(if (sc.current.version == "26.4") "run" else "run-${sc.current.version}")
+
+        // Scripted test run: -PdevTest=<run name> [-PdevPrepare=OFF|ALWAYS]
+        providers.gradleProperty("devTest").orNull?.let { run ->
+            jvmArguments.add("-Deasysplitscreen.devTest=$run")
+            jvmArguments.add("-Deasysplitscreen.devSkipAccountCheck=true")
+            providers.gradleProperty("devPrepare").orNull?.let { jvmArguments.add("-Deasysplitscreen.devPrepare=$it") }
+        }
     }
 }
 
-tasks.jar {
-    // Same file name scheme as the other mods: Name_version_minecraft.jar
-    archiveFileName.set("${prop("archives_base_name")}_${prop("mod_version")}_${prop("minecraft_version")}.jar")
-    from("LICENSE")
-}
-
-tasks.withType<JavaCompile>().configureEach {
-    options.release.set(25)
-    options.encoding = "UTF-8"
-}
-
-tasks.test {
-    useJUnitPlatform()
-}
-
 java {
-    sourceCompatibility = JavaVersion.VERSION_25
-    targetCompatibility = JavaVersion.VERSION_25
+    sourceCompatibility = requiredJava
+    targetCompatibility = requiredJava
+}
+
+tasks {
+    processResources {
+        val props = mapOf(
+            "version" to sc.properties["mod.version"],
+            "java" to "JAVA_${requiredJava.majorVersion}",
+        )
+        inputs.properties(props)
+        filteringCharset = "UTF-8"
+        filesMatching(listOf("fabric.mod.json", "*.mixins.json")) { expand(props) }
+    }
+
+    withType<JavaCompile>().configureEach {
+        options.release.set(requiredJava.majorVersion.toInt())
+        options.encoding = "UTF-8"
+    }
+
+    withType<Jar> {
+        from(rootProject.file("LICENSE"))
+    }
+
+    test {
+        useJUnitPlatform()
+    }
 }

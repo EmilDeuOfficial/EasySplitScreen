@@ -42,7 +42,11 @@ final class Lobby {
 	static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(Lobby::tick);
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("easysplitscreen", "join"),
+				//? if >=26.4 {
 				Lobby::render);
+				//?} else {
+				/*(graphics, delta) -> render(graphics));
+				*///?}
 	}
 
 	/** A controller player 1 is not using, for player 2 when joining by mouse. */
@@ -83,8 +87,8 @@ final class Lobby {
 		}
 
 		// The same button press may have opened player 1's pause menu just before.
-		if (menu != null && ++menuTicks < 10 && minecraft.gui.screen() instanceof PauseScreen) {
-			minecraft.gui.setScreen(null);
+		if (menu != null && ++menuTicks < 10 && ScreenAccess.current(minecraft) instanceof PauseScreen) {
+			ScreenAccess.set(minecraft, null);
 		}
 
 		HostSession.tick(minecraft);
@@ -142,7 +146,7 @@ final class Lobby {
 			joiningPad = press.pad();
 			menu = new JoinMenu(Settings.get().profiles());
 			menuTicks = 0;
-			minecraft.gui.setScreen(null);
+			ScreenAccess.set(minecraft, null);
 		}
 	}
 

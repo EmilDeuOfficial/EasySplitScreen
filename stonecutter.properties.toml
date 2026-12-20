@@ -1,0 +1,30 @@
+mod.id = "easysplitscreen"
+mod.name = "EasySplitScreen"
+mod.version = "1.0"
+
+deps.fabric_loader = "0.20.1"
+loomx.loom_version = "1.20.2"
+# Compile-only libraries, the same for every version of a family.
+deps.modmenu = "22.0.0-rc.3"
+deps.controlify = "4.1.0+mc26.4"
+
+["26.1"]
+deps.fabric_api = "0.145.1+26.1"
+
+["26.1.1"]
+deps.fabric_api = "0.145.4+26.1.1"
+
+["26.1.2"]
+deps.fabric_api = "0.155.5+26.1.2"
+
+["26.2"]
+deps.fabric_api = "0.161.2+26.2"
+
+["26.3"]
+deps.fabric_api = "0.170.0+26.3"
+
+["26.4"]
+deps.fabric_api = "0.169.4+26.4"
+
+["26.4.1"]
+deps.fabric_api = "0.170.0+26.4.1"

@@ -87,7 +87,7 @@ public final class GuestClient {
 		// Once ordered to join, show up at once: loading takes a while and player 2 should see it.
 		if (order != null && !shown) {
 			shown = true;
-			minecraft.getWindow().show();
+			SplitWindow.show(minecraft);
 			SplitWindow.place(minecraft, order.area());
 		}
 
@@ -100,7 +100,7 @@ public final class GuestClient {
 			LoggerFactory.getLogger("easysplitscreen").info("Controller input arrives in the second window");
 		}
 
-		if (!minecraft.isGameLoadFinished() || minecraft.gui.overlay() != null) {
+		if (!minecraft.isGameLoadFinished() || ScreenAccess.overlay(minecraft) != null) {
 			return;
 		}
 
@@ -130,7 +130,7 @@ public final class GuestClient {
 				connecting = true;
 				connect(minecraft, join.port(), join.world());
 			}
-		} else if (connecting && minecraft.gui.screen() instanceof DisconnectedScreen) {
+		} else if (connecting && ScreenAccess.current(minecraft) instanceof DisconnectedScreen) {
 			minecraft.stop();
 		}
 	}

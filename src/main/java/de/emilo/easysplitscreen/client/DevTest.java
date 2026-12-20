@@ -16,7 +16,9 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+//? if >=26.3 {
 import org.lwjgl.sdl.SDLGamepad;
+//?}
 import org.slf4j.LoggerFactory;
 
 /**
@@ -32,8 +34,10 @@ final class DevTest {
 
 	private static int ticks;
 	private static int step;
+//? if >=26.3 {
 	private static DevPad host;
 	private static DevPad guest;
+//?}
 
 	private DevTest() {
 	}
@@ -66,14 +70,14 @@ final class DevTest {
 			}
 
 			if (joined[0] == 20 * 45) {
-				Screenshot.grab(minecraft, false);
+				screenshot(minecraft);
 				log("Guest screenshot of player 1");
 			}
 
 			if (file != null && joined[0] == SETTLE_TICKS) {
 				FrameBench.measure(Path.of(file), SECONDS);
 			} else if (file != null && joined[0] == SETTLE_TICKS + 20 * (SECONDS + 3)) {
-				Screenshot.grab(minecraft, false);
+				screenshot(minecraft);
 			}
 		});
 	}
@@ -81,6 +85,7 @@ final class DevTest {
 	private static void tickHost(Minecraft minecraft) {
 		ticks++;
 
+//? if >=26.3 {
 		if (host != null) {
 			host.tick();
 		}
@@ -88,11 +93,12 @@ final class DevTest {
 		if (guest != null) {
 			guest.tick();
 		}
+//?}
 
 		switch (step) {
 			case 0 -> {
-				if (minecraft.isGameLoadFinished() && minecraft.gui.overlay() == null && minecraft.level == null
-						&& minecraft.gui.screen() != null && ++ticks > 40) {
+				if (minecraft.isGameLoadFinished() && ScreenAccess.overlay(minecraft) == null && minecraft.level == null
+						&& ScreenAccess.current(minecraft) != null && ++ticks > 40) {
 					openWorld(minecraft);
 					next();
 				}
@@ -100,10 +106,13 @@ final class DevTest {
 			case 1 -> {
 				if (minecraft.level != null && minecraft.player != null && ticks > 100) {
 					prepareScene(minecraft);
+//? if >=26.3 {
 					host = new DevPad(1);
+//?}
 					next();
 				}
 			}
+//? if >=26.3 {
 			case 2 -> {
 				if (ticks == 20) {
 					// Player 1 uses the first controller.
@@ -118,7 +127,7 @@ final class DevTest {
 			}
 			case 3 -> {
 				if (ticks == 20) {
-					Screenshot.grab(minecraft, false);
+					screenshot(minecraft);
 				} else if (ticks == 40) {
 					log("Second player confirms the name");
 					guest.press(SDLGamepad.SDL_GAMEPAD_BUTTON_SOUTH);
@@ -126,6 +135,16 @@ final class DevTest {
 					next();
 				}
 			}
+//?} else {
+/*			case 2 -> {
+				// Before 26.3 there are no virtual controllers: join directly, without the lobby screens.
+				if (ticks > 20 * 5) {
+					HostSession.join(minecraft, "Player2", null, Map.of(), null);
+					step = 3;
+					next();
+				}
+			}
+*///?}
 			case 4 -> {
 				IntegratedServer server = minecraft.getSingleplayerServer();
 
@@ -139,7 +158,7 @@ final class DevTest {
 			}
 			case 5 -> {
 				if (ticks == 20 * 20) {
-					Screenshot.grab(minecraft, false);
+					screenshot(minecraft);
 					log("Host screenshot of player 2");
 				} else if (ticks == 20 * 25) {
 					// Now player 2 stands behind and sees player 1.
@@ -155,7 +174,7 @@ final class DevTest {
 			}
 			case 6 -> {
 				if (!FrameBench.isRunning() && ticks > 20 * (SECONDS + 3)) {
-					Screenshot.grab(minecraft, false);
+					screenshot(minecraft);
 					next();
 				}
 			}
@@ -252,6 +271,15 @@ final class DevTest {
 		var window = minecraft.getWindow();
 		log(moment + ": fullscreen option " + minecraft.options.fullscreen().get() + ", window " + window.getX() + "," + window.getY()
 				+ " " + window.getScreenWidth() + "x" + window.getScreenHeight());
+	}
+
+	private static void screenshot(Minecraft minecraft) {
+		//? if >=26.2 {
+		Screenshot.grab(minecraft, false);
+		//?} else {
+		/*Screenshot.grab(minecraft.gameDirectory, minecraft.getMainRenderTarget(), message -> {
+		});
+		*///?}
 	}
 
 	private static void log(String message) {

@@ -29,9 +29,25 @@ public abstract class ServerLoginMixin {
 	@Shadow
 	private String requestedUsername;
 
+	// Renamed in 26.4.
+	//? if >=26.4 {
 	@Shadow
 	private void startOfflineClientVerification(GameProfile profile) {
 		throw new AssertionError();
+	}
+	//?} else {
+	/*@Shadow
+	private void startClientVerification(GameProfile profile) {
+		throw new AssertionError();
+	}
+	*///?}
+
+	private void easysplitscreen$verify(GameProfile profile) {
+		//? if >=26.4 {
+		startOfflineClientVerification(profile);
+		//?} else {
+		/*startClientVerification(profile);
+		*///?}
 	}
 
 	@Shadow
@@ -59,7 +75,7 @@ public abstract class ServerLoginMixin {
 		if (ticket != null && PlayerNames.isValid(name) && server.getPlayerList().getPlayerByName(name) == null
 				&& GuestAccess.TICKETS.redeem(ticket, name, connection.getRemoteAddress())) {
 			requestedUsername = name;
-			startOfflineClientVerification(new GameProfile(PlayerNames.offlineId(name), name));
+			easysplitscreen$verify(new GameProfile(PlayerNames.offlineId(name), name));
 			info.cancel();
 		} else if (name.equalsIgnoreCase(GuestAccess.guestName())) {
 			disconnect(Component.translatable("multiplayer.disconnect.name_taken"));

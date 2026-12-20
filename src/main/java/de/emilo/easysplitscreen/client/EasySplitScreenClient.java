@@ -45,10 +45,10 @@ public class EasySplitScreenClient implements ClientModInitializer {
 			String key = HostSession.isActive() ? "easysplitscreen.button.stop" : "easysplitscreen.button.start";
 			Screens.getWidgets(screen).add(Button.builder(Component.translatable(key), button -> {
 				if (HostSession.isActive()) {
-					minecraft.gui.setScreen(null);
+					ScreenAccess.set(minecraft, null);
 					HostSession.stop(minecraft);
 				} else {
-					minecraft.gui.setScreen(new JoinScreen());
+					ScreenAccess.set(minecraft, new JoinScreen());
 				}
 			}).bounds(8, 8, 120, 20).build());
 		});
@@ -76,7 +76,7 @@ public class EasySplitScreenClient implements ClientModInitializer {
 					}
 
 					// The chat closes after the command; open the picker once it has.
-					minecraft.schedule(() -> minecraft.gui.setScreen(new JoinScreen()));
+					minecraft.schedule(() -> ScreenAccess.set(minecraft, new JoinScreen()));
 					return true;
 				},
 				() -> {

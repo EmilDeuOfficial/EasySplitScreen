@@ -45,7 +45,7 @@ final class JoinScreen extends Screen {
 	}
 
 	private void join(String name) {
-		minecraft.gui.setScreen(null);
+		ScreenAccess.set(minecraft, null);
 		HostSession.join(minecraft, name, Lobby.freePad(), Map.of(), null);
 	}
 

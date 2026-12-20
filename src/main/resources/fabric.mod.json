@@ -4,7 +4,9 @@
   "version": "${version}",
   "name": "EasySplitScreen",
   "description": "Open a split screen for a second player from your running game.",
-  "authors": ["EmilDeuOfficial"],
+  "authors": [
+    "EmilDeuOfficial"
+  ],
   "contact": {
     "homepage": "https://github.com/EmilDeuOfficial/EasySplitScreen",
     "sources": "https://github.com/EmilDeuOfficial/EasySplitScreen",
@@ -14,16 +16,22 @@
   "icon": "assets/easysplitscreen/icon.png",
   "environment": "client",
   "entrypoints": {
-    "client": ["de.emilo.easysplitscreen.client.EasySplitScreenClient"],
-    "modmenu": ["de.emilo.easysplitscreen.client.ModMenuEntry"]
+    "client": [
+      "de.emilo.easysplitscreen.client.EasySplitScreenClient"
+    ],
+    "modmenu": [
+      "de.emilo.easysplitscreen.client.ModMenuEntry"
+    ]
   },
-  "mixins": ["easysplitscreen.mixins.json"],
+  "mixins": [
+    "easysplitscreen.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.20.1",
     "fabric-api": "*",
     "controlify": ">=4.0.0",
     "yet_another_config_lib_v3": "*",
-    "minecraft": ">=26.4 <=26.4.1",
+    "minecraft": ">=26.1 <=26.4.1",
     "java": ">=25"
   }
 }

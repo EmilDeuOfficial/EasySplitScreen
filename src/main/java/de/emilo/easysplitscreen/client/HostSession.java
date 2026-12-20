@@ -275,7 +275,13 @@ final class HostSession {
 		GuestAccess.setLoopbackOnly(true);
 
 		try {
-			if (!server.publishServer(MinecraftServer.MultiplayerScope.LAN, port)) {
+			//? if >=26.2 {
+			boolean published = server.publishServer(MinecraftServer.MultiplayerScope.LAN, port);
+			//?} else {
+			/*boolean published = server.publishServer(server.getDefaultGameType(), false, port);
+			*///?}
+
+			if (!published) {
 				throw new IOException("Could not open the world for the guest");
 			}
 		} finally {
@@ -358,7 +364,7 @@ final class HostSession {
 	}
 
 	static void message(Minecraft minecraft, String key) {
-		SystemToast.addOrUpdate(minecraft.gui.toastManager(), SystemToast.SystemToastId.PERIODIC_NOTIFICATION,
+		SystemToast.addOrUpdate(ScreenAccess.toasts(minecraft), SystemToast.SystemToastId.PERIODIC_NOTIFICATION,
 				Component.literal("EasySplitScreen"), Component.translatable(key));
 	}
 }

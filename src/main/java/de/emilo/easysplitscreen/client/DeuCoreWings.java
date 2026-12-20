@@ -75,7 +75,7 @@ final class DeuCoreWings {
 		PayloadTypeRegistry.clientboundPlay().register(Theirs.TYPE, Theirs.CODEC);
 
 		ServerPlayNetworking.registerGlobalReceiver(Mine.TYPE, (mine, context) -> {
-			Theirs theirs = new Theirs(context.player().getUUID(), mine.scale(), mine.insteadOfElytra(), mine.aura());
+			Theirs theirs = new Theirs(DeuCoreRelay.uuidOf(context.player()), mine.scale(), mine.insteadOfElytra(), mine.aura());
 
 			for (ServerPlayer player : context.server().getPlayerList().getPlayers()) {
 				if (player != context.player() && ServerPlayNetworking.canSend(player, Theirs.TYPE)) {
