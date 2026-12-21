@@ -52,10 +52,6 @@ Press Options (Start) on a controller that player 1 does not use. Controlify tur
 | A / Cross | Choose a name, or type a new one with Controlify's on-screen keyboard |
 | B / Circle | Cancel |
 
-## Permissions
-
-None. This is a client mod and works only in your own singleplayer world.
-
 ## Commands
 
 | Command | Description |
