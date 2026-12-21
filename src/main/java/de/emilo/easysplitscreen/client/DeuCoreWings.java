@@ -71,8 +71,13 @@ final class DeuCoreWings {
 			return;
 		}
 
+		//? if >=26.1 {
 		PayloadTypeRegistry.serverboundPlay().register(Mine.TYPE, Mine.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Theirs.TYPE, Theirs.CODEC);
+		//?} else {
+		/*PayloadTypeRegistry.playC2S().register(Mine.TYPE, Mine.CODEC);
+		PayloadTypeRegistry.playS2C().register(Theirs.TYPE, Theirs.CODEC);
+		*///?}
 
 		ServerPlayNetworking.registerGlobalReceiver(Mine.TYPE, (mine, context) -> {
 			Theirs theirs = new Theirs(DeuCoreRelay.uuidOf(context.player()), mine.scale(), mine.insteadOfElytra(), mine.aura());

@@ -1,6 +1,7 @@
 package de.emilo.easysplitscreen.mixin;
 
 import com.mojang.authlib.GameProfile;
+import de.emilo.easysplitscreen.client.Profiles;
 import de.emilo.easysplitscreen.guest.GuestAccess;
 import de.emilo.easysplitscreen.guest.PlayerNames;
 import de.emilo.easysplitscreen.guest.TicketHolder;
@@ -64,7 +65,7 @@ public abstract class ServerLoginMixin {
 		GameProfile host = server.getSingleplayerProfile();
 
 		// Vanilla skips verification for the host name even on network connections.
-		if (host != null && host.name().equalsIgnoreCase(name)) {
+		if (host != null && Profiles.name(host).equalsIgnoreCase(name)) {
 			disconnect(Component.translatable("multiplayer.disconnect.name_taken"));
 			info.cancel();
 			return;

@@ -1,5 +1,6 @@
 package de.emilo.easysplitscreen.client;
 
+//? if >=26.1 {
 import java.lang.foreign.Arena;
 import java.lang.foreign.FunctionDescriptor;
 import java.lang.foreign.Linker;
@@ -7,6 +8,11 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SymbolLookup;
 import java.lang.foreign.ValueLayout;
 import java.lang.invoke.MethodHandle;
+//?} else {
+/*import com.sun.jna.Native;
+import com.sun.jna.Pointer;
+import com.sun.jna.ptr.IntByReference;
+*///?}
 import net.minecraft.client.Minecraft;
 //? if >=26.3 {
 import org.lwjgl.sdl.SDLProperties;
@@ -25,9 +31,6 @@ final class WindowLayer {
 	private static final int FLAGS = 0x0001 | 0x0002 | 0x0010;
 
 	private static boolean broken = !System.getProperty("os.name").startsWith("Windows");
-	private static MethodHandle foregroundWindow;
-	private static MethodHandle windowProcess;
-	private static MethodHandle setWindowPos;
 	private static long lastForeground;
 	private static boolean raised;
 
@@ -45,18 +48,15 @@ final class WindowLayer {
 			return;
 		}
 
-		try (Arena arena = Arena.ofConfined()) {
-			load();
-			MemorySegment foreground = (MemorySegment) foregroundWindow.invokeExact();
+		try {
+			long foreground = User32.foregroundWindow();
 
-			if (foreground.address() == 0 || foreground.address() == lastForeground) {
+			if (foreground == 0 || foreground == lastForeground) {
 				return;
 			}
 
-			lastForeground = foreground.address();
-			MemorySegment pid = arena.allocate(ValueLayout.JAVA_INT);
-			int thread = (int) windowProcess.invokeExact(foreground, pid);
-			long owner = Integer.toUnsignedLong(pid.get(ValueLayout.JAVA_INT, 0));
+			lastForeground = foreground;
+			long owner = User32.processOf(foreground);
 
 			if (owner == ProcessHandle.current().pid() || owner == partnerPid) {
 				place(minecraft, TOPMOST);
@@ -64,7 +64,7 @@ final class WindowLayer {
 			} else if (raised) {
 				place(minecraft, NOT_TOPMOST);
 				// Leaving the topmost group puts a window in front of everything else; go behind the new one.
-				place(minecraft, foreground.address());
+				place(minecraft, foreground);
 				raised = false;
 			}
 		} catch (Throwable e) {
@@ -91,27 +91,91 @@ final class WindowLayer {
 
 	private static void place(Minecraft minecraft, long after) throws Throwable {
 		//? if >=26.3 {
-		long hwnd = SDLProperties.SDL_GetPointerProperty(SDLVideo.SDL_GetWindowProperties(minecraft.getWindow().handle()),
+		long hwnd = SDLProperties.SDL_GetPointerProperty(SDLVideo.SDL_GetWindowProperties(SplitWindow.handle(minecraft.getWindow())),
 				SDLVideo.SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0);
 		//?} else {
-		/*long hwnd = org.lwjgl.glfw.GLFWNativeWin32.glfwGetWin32Window(minecraft.getWindow().handle());
+		/*long hwnd = org.lwjgl.glfw.GLFWNativeWin32.glfwGetWin32Window(SplitWindow.handle(minecraft.getWindow()));
 		*///?}
-		int done = (int) setWindowPos.invokeExact(MemorySegment.ofAddress(hwnd), MemorySegment.ofAddress(after), 0, 0, 0, 0, FLAGS);
+		User32.setWindowPos(hwnd, after);
 	}
 
-	private static void load() {
-		if (setWindowPos != null) {
-			return;
+	/**
+	 * The three user32 calls the layer needs. Minecraft 26 runs on Java 25 where the foreign function
+	 * API is final; 1.21 runs on Java 21 where it is only a preview, so JNA does the same there.
+	 */
+	private static final class User32 {
+		//? if >=26.1 {
+		private static MethodHandle foregroundWindow;
+		private static MethodHandle windowProcess;
+		private static MethodHandle setWindowPos;
+
+		static long foregroundWindow() throws Throwable {
+			load();
+			return ((MemorySegment) foregroundWindow.invokeExact()).address();
 		}
 
-		Linker linker = Linker.nativeLinker();
-		SymbolLookup user32 = SymbolLookup.libraryLookup("user32", Arena.global());
-		foregroundWindow = linker.downcallHandle(user32.find("GetForegroundWindow").orElseThrow(),
-				FunctionDescriptor.of(ValueLayout.ADDRESS));
-		windowProcess = linker.downcallHandle(user32.find("GetWindowThreadProcessId").orElseThrow(),
-				FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS));
-		setWindowPos = linker.downcallHandle(user32.find("SetWindowPos").orElseThrow(),
-				FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT,
-						ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
+		static long processOf(long hwnd) throws Throwable {
+			load();
+
+			try (Arena arena = Arena.ofConfined()) {
+				MemorySegment pid = arena.allocate(ValueLayout.JAVA_INT);
+				int thread = (int) windowProcess.invokeExact(MemorySegment.ofAddress(hwnd), pid);
+				return Integer.toUnsignedLong(pid.get(ValueLayout.JAVA_INT, 0));
+			}
+		}
+
+		static void setWindowPos(long hwnd, long after) throws Throwable {
+			load();
+			int done = (int) setWindowPos.invokeExact(MemorySegment.ofAddress(hwnd), MemorySegment.ofAddress(after), 0, 0, 0, 0, FLAGS);
+		}
+
+		private static void load() {
+			if (setWindowPos != null) {
+				return;
+			}
+
+			Linker linker = Linker.nativeLinker();
+			SymbolLookup user32 = SymbolLookup.libraryLookup("user32", Arena.global());
+			foregroundWindow = linker.downcallHandle(user32.find("GetForegroundWindow").orElseThrow(),
+					FunctionDescriptor.of(ValueLayout.ADDRESS));
+			windowProcess = linker.downcallHandle(user32.find("GetWindowThreadProcessId").orElseThrow(),
+					FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS));
+			setWindowPos = linker.downcallHandle(user32.find("SetWindowPos").orElseThrow(),
+					FunctionDescriptor.of(ValueLayout.JAVA_INT, ValueLayout.ADDRESS, ValueLayout.ADDRESS, ValueLayout.JAVA_INT,
+							ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT, ValueLayout.JAVA_INT));
+		}
+		//?} else {
+		/*private interface Api extends com.sun.jna.Library {
+			Pointer GetForegroundWindow();
+
+			int GetWindowThreadProcessId(Pointer window, IntByReference pid);
+
+			boolean SetWindowPos(Pointer window, Pointer after, int x, int y, int width, int height, int flags);
+		}
+
+		private static Api api;
+
+		private static Api api() {
+			if (api == null) {
+				api = Native.load("user32", Api.class);
+			}
+
+			return api;
+		}
+
+		static long foregroundWindow() {
+			return Pointer.nativeValue(api().GetForegroundWindow());
+		}
+
+		static long processOf(long hwnd) {
+			IntByReference pid = new IntByReference();
+			api().GetWindowThreadProcessId(new Pointer(hwnd), pid);
+			return Integer.toUnsignedLong(pid.getValue());
+		}
+
+		static void setWindowPos(long hwnd, long after) {
+			api().SetWindowPos(new Pointer(hwnd), new Pointer(after), 0, 0, 0, 0, FLAGS);
+		}
+		*///?}
 	}
 }

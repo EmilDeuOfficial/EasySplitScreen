@@ -26,9 +26,18 @@ final class SplitWindow {
 	private SplitWindow() {
 	}
 
+	/** The native window handle. {@code Window.getWindow()} became {@code handle()} in 1.21.9. */
+	static long handle(Window window) {
+		//? if >=1.21.9 {
+		return window.handle();
+		//?} else {
+		/*return window.getWindow();
+		*///?}
+	}
+
 	/** The whole display the window is on; the task bar gets covered, see {@link WindowLayer}. */
 	static ScreenArea screen(Minecraft minecraft) {
-		long handle = minecraft.getWindow().handle();
+		long handle = handle(minecraft.getWindow());
 
 		//? if >=26.3 {
 		try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -76,7 +85,7 @@ final class SplitWindow {
 
 		fullscreen(minecraft, false);
 
-		long handle = window.handle();
+		long handle = handle(window);
 
 		if (previous == null) {
 			previous = new ScreenArea(window.getX(), window.getY(), window.getScreenWidth(), window.getScreenHeight());
@@ -94,7 +103,7 @@ final class SplitWindow {
 			return;
 		}
 
-		long handle = minecraft.getWindow().handle();
+		long handle = handle(minecraft.getWindow());
 		WindowLayer.release(minecraft);
 		setBordered(handle, true);
 		setBounds(handle, previous);
@@ -115,7 +124,7 @@ final class SplitWindow {
 			watching = true;
 			ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
 				if (watchTicks > 0 && --watchTicks % 5 == 0) {
-					long handle = minecraft.getWindow().handle();
+					long handle = handle(minecraft.getWindow());
 
 					if (isMinimized(handle)) {
 						restoreWindow(handle);
@@ -143,7 +152,9 @@ final class SplitWindow {
 			window.toggleFullScreen();
 		}
 		*///?}
+		//? if >=26.1 {
 		window.updateFullscreenIfChanged();
+		//?}
 	}
 
 	/** Shows a window that was created hidden. */
@@ -151,9 +162,9 @@ final class SplitWindow {
 		//? if >=26.4 {
 		minecraft.getWindow().show();
 		//?} else if >=26.3 {
-		/*SDLVideo.SDL_ShowWindow(minecraft.getWindow().handle());
+		/*SDLVideo.SDL_ShowWindow(handle(minecraft.getWindow()));
 		*///?} else {
-		/*GLFW.glfwShowWindow(minecraft.getWindow().handle());
+		/*GLFW.glfwShowWindow(handle(minecraft.getWindow()));
 		*///?}
 	}
 

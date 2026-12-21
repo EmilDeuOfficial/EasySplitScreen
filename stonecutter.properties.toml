@@ -8,6 +8,67 @@ loomx.loom_version = "1.20.2"
 deps.modmenu = "22.0.0-rc.3"
 deps.controlify = "4.1.0+mc26.4"
 
+["1.21"]
+# Controlify 3.x needs YACL 3.8, which needs Fabric API 0.104 for 1.21.1; that build also accepts 1.21.
+deps.fabric_api = "0.104.0+1.21.1"
+deps.modmenu = "11.0.5"
+deps.controlify = "3.0.1+lts+1.21.1-fabric"
+
+["1.21.1"]
+deps.fabric_api = "0.116.19+1.21.1"
+deps.modmenu = "11.0.5"
+deps.controlify = "3.0.1+lts+1.21.1-fabric"
+
+["1.21.2"]
+deps.fabric_api = "0.106.1+1.21.2"
+deps.modmenu = "12.0.1"
+deps.controlify = "3.0.1+lts+1.21.3-fabric"
+
+["1.21.3"]
+deps.fabric_api = "0.114.1+1.21.3"
+deps.modmenu = "12.0.1"
+deps.controlify = "3.0.1+lts+1.21.3-fabric"
+
+["1.21.4"]
+deps.fabric_api = "0.119.4+1.21.4"
+deps.modmenu = "13.0.4"
+deps.controlify = "3.0.1+lts+1.21.4-fabric"
+
+["1.21.5"]
+deps.fabric_api = "0.128.2+1.21.5"
+deps.modmenu = "14.0.2"
+deps.controlify = "3.0.1+lts+1.21.5-fabric"
+
+["1.21.6"]
+deps.fabric_api = "0.128.2+1.21.6"
+deps.modmenu = "15.0.2"
+deps.controlify = "3.0.1+lts+1.21.8-fabric"
+
+["1.21.7"]
+deps.fabric_api = "0.129.0+1.21.7"
+deps.modmenu = "15.0.2"
+deps.controlify = "3.0.1+lts+1.21.8-fabric"
+
+["1.21.8"]
+deps.fabric_api = "0.136.1+1.21.8"
+deps.modmenu = "15.0.2"
+deps.controlify = "3.0.1+lts+1.21.8-fabric"
+
+["1.21.9"]
+deps.fabric_api = "0.134.1+1.21.9"
+deps.modmenu = "16.0.1"
+deps.controlify = "3.0.1+lts+1.21.10-fabric"
+
+["1.21.10"]
+deps.fabric_api = "0.138.4+1.21.10"
+deps.modmenu = "16.0.1"
+deps.controlify = "3.0.1+lts+1.21.10-fabric"
+
+["1.21.11"]
+deps.fabric_api = "0.141.7+1.21.11"
+deps.modmenu = "17.1.0-beta.2"
+deps.controlify = "3.0.1+lts+1.21.11-fabric"
+
 ["26.1"]
 deps.fabric_api = "0.145.1+26.1"
 

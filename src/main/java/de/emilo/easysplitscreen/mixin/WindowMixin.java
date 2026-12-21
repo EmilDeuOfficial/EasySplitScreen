@@ -35,10 +35,21 @@ public class WindowMixin {
 			SDLVideo.SDL_HideWindow(info.getReturnValue());
 		}
 	}
-	*///?} else {
+	*///?} else if >=26.1 {
 	/*@WrapOperation(method = "createGlfwWindow", at = @At(value = "INVOKE",
 			target = "Lorg/lwjgl/glfw/GLFW;glfwCreateWindow(IILjava/lang/CharSequence;JJ)J"))
 	private static long easysplitscreen$stayHidden(int width, int height, CharSequence title, long monitor, long share,
+			Operation<Long> create) {
+		if (GuestClient.hidden()) {
+			GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);
+		}
+
+		return create.call(width, height, title, monitor, share);
+	}
+	*///?} else {
+	/*@WrapOperation(method = "<init>", at = @At(value = "INVOKE",
+			target = "Lorg/lwjgl/glfw/GLFW;glfwCreateWindow(IILjava/lang/CharSequence;JJ)J"))
+	private long easysplitscreen$stayHidden(int width, int height, CharSequence title, long monitor, long share,
 			Operation<Long> create) {
 		if (GuestClient.hidden()) {
 			GLFW.glfwWindowHint(GLFW.GLFW_VISIBLE, GLFW.GLFW_FALSE);

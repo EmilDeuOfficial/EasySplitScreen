@@ -125,6 +125,16 @@ final class HostSession {
 		}, minecraft);
 	}
 
+	private static void joinServer(Minecraft minecraft, String serverId) throws Exception {
+		//? if >=1.21.9 {
+		minecraft.services().sessionService().joinServer(minecraft.getUser().getProfileId(),
+				minecraft.getUser().getAccessToken(), serverId);
+		//?} else {
+		/*minecraft.getMinecraftSessionService().joinServer(minecraft.getUser().getProfileId(),
+				minecraft.getUser().getAccessToken(), serverId);
+		*///?}
+	}
+
 	/** Guests are only allowed when the host is signed in with a valid account. */
 	private static CompletableFuture<Void> verifyAccount(Minecraft minecraft) {
 		if (FabricLoader.getInstance().isDevelopmentEnvironment() && Boolean.getBoolean("easysplitscreen.devSkipAccountCheck")) {
@@ -136,8 +146,7 @@ final class HostSession {
 
 		return CompletableFuture.runAsync(() -> {
 			try {
-				minecraft.services().sessionService().joinServer(minecraft.getUser().getProfileId(),
-						minecraft.getUser().getAccessToken(), HexFormat.of().formatHex(serverId));
+				joinServer(minecraft, HexFormat.of().formatHex(serverId));
 			} catch (Exception e) {
 				throw new IllegalStateException(e);
 			}

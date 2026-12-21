@@ -33,7 +33,8 @@ dependencies {
     // Optional at runtime: only the settings screen hooks into it.
     modCompileOnly("com.terraformersmc:modmenu:${sc.properties["deps.modmenu"]}")
     // Assigns one controller to each client.
-    modCompileOnly("dev.isxander:controlify:${sc.properties["deps.controlify"]}:fabric")
+    // 26.x publishes a classifier, 1.21.x puts "-fabric" into the version.
+    modCompileOnly("dev.isxander:controlify:${sc.properties["deps.controlify"]}" + if (sc.current.parsed >= "26.1") ":fabric" else "")
 
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
@@ -63,6 +64,8 @@ loom {
 java {
     sourceCompatibility = requiredJava
     targetCompatibility = requiredJava
+    // Gradle itself needs Java 25; the game of a 1.21.x version runs on Java 21 like it does for players.
+    toolchain.languageVersion = JavaLanguageVersion.of(requiredJava.majorVersion.toInt())
 }
 
 tasks {
@@ -70,6 +73,11 @@ tasks {
         val props = mapOf(
             "version" to sc.properties["mod.version"],
             "java" to "JAVA_${requiredJava.majorVersion}",
+            "java_min" to requiredJava.majorVersion,
+            // The merged jar of a family replaces this with the range of all its versions.
+            "minecraft_range" to if (sc.current.parsed >= "26.1") ">=26.1 <=26.4.1" else ">=1.21 <=1.21.11",
+            "controlify_range" to if (sc.current.parsed >= "26.1") ">=4.0.0" else ">=3.0.0",
+            "loader_range" to if (sc.current.parsed >= "26.1") ">=0.20.1" else ">=0.16.0",
         )
         inputs.properties(props)
         filteringCharset = "UTF-8"
@@ -79,6 +87,8 @@ tasks {
     withType<JavaCompile>().configureEach {
         options.release.set(requiredJava.majorVersion.toInt())
         options.encoding = "UTF-8"
+        options.compilerArgs.add("-Xmaxerrs")
+        options.compilerArgs.add("1000")
     }
 
     withType<Jar> {

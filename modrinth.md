@@ -84,18 +84,39 @@ Alias: `/ess`
 
 ### Requirements
 
+Two jars, pick the one for your Minecraft version:
+
+| Jar | Minecraft | Java | Fabric Loader |
+|---|---|---|---|
+| `EasySplitScreen_1.0_1.21.x.jar` | 1.21 to 1.21.11 | 21+ | 0.18.0+ |
+| `EasySplitScreen_1.0_26.x.jar` | 26.1 to 26.4.1 | 25+ | 0.20.1+ |
+
 | | |
 |---|---|
-| Minecraft | **26.4** |
-| Fabric Loader | **0.20.1+** |
-| Fabric API | Latest for 26.4 |
-| Java | 25+ |
+| Fabric API | Latest for your version (on 1.21.0 use 0.104.0+1.21.1 or newer, it also runs on 1.21.0) |
 | Mod Menu | Optional, for the settings screen |
 | Controlify | **Required** |
 | YACL | **Required** |
 | Sodium, Iris | Optional, recommended |
 
 > **Forge, NeoForge and Quilt are not supported.** A signed in Minecraft account is required to start split screen.
+
+---
+
+### Compatible mods
+
+Player 2 runs the same mods as you, each with its own settings, so they work separately for both players.
+These mods exist for every supported Minecraft version, except where noted:
+
+| Mod | Missing on |
+|---|---|
+| Sodium, Iris | none |
+| Mod Menu, Jade, Simple Voice Chat, Lithium | none |
+| Xaero's Minimap, Xaero's World Map, FerriteCore | 1.21.2 |
+| Zoomify | 26.4.1 |
+| Controlify, YACL (required) | 26.4.1 has no own build, the 26.4 builds accept it and work |
+
+On 26.4.1, use the Iris and Sodium builds made for 26.4.1.
 
 ---
 

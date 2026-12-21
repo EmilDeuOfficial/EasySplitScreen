@@ -51,15 +51,13 @@ public class SettingsScreen extends Screen {
 	private void addOptions(LinearLayout rows) {
 		SplitConfig config = Settings.get();
 
-		rows.addChild(CycleButton
-				.builder((SplitLayout value) -> Component.translatable(
+		rows.addChild(cycle((SplitLayout value) -> Component.translatable(
 						"easysplitscreen.settings.layout." + value.name().toLowerCase(Locale.ROOT)), config.layout())
 				.withValues(SplitLayout.STACKED, SplitLayout.SIDE_BY_SIDE)
 				.create(0, 0, WIDTH, 20, Component.translatable("easysplitscreen.settings.layout"),
 						(button, value) -> Settings.set(Settings.get().withLayout(value))));
 
-		rows.addChild(CycleButton
-				.builder((SplitConfig.PlayerOne value) -> Component.translatable(
+		rows.addChild(cycle((SplitConfig.PlayerOne value) -> Component.translatable(
 						"easysplitscreen.settings.player_one." + value.name().toLowerCase(Locale.ROOT)), config.playerOne())
 				.withValues(SplitConfig.PlayerOne.values())
 				.create(0, 0, WIDTH, 20, Component.translatable("easysplitscreen.settings.player_one"),
@@ -84,17 +82,24 @@ public class SettingsScreen extends Screen {
 						? Component.translatable("options.framerateLimit.max") : Component.literal(value.toString()),
 				value -> Settings.set(Settings.get().withFpsLimit(value))));
 
-		rows.addChild(CycleButton
-				.builder((SplitConfig.Prepare value) -> Component.translatable(
+		rows.addChild(cycle((SplitConfig.Prepare value) -> Component.translatable(
 						"easysplitscreen.settings.prepare." + value.name().toLowerCase(Locale.ROOT)), config.prepare())
 				.withValues(SplitConfig.Prepare.values())
 				.create(0, 0, WIDTH, 20, Component.translatable("easysplitscreen.settings.prepare"),
 						(button, value) -> Settings.set(Settings.get().withPrepare(value))));
 	}
 
+	private static <T> CycleButton.Builder<T> cycle(java.util.function.Function<T, Component> label, T initial) {
+		//? if >=1.21.11 {
+		return CycleButton.builder(label, initial);
+		//?} else {
+		/*return CycleButton.builder(label).withInitialValue(initial);
+		*///?}
+	}
+
 	private static AbstractWidget steps(String key, List<Integer> values, int current,
 			java.util.function.Function<Integer, Component> label, java.util.function.Consumer<Integer> onChange) {
-		return CycleButton.builder(label, current)
+		return cycle(label, current)
 				.withValues(values)
 				.create(0, 0, WIDTH, 20, Component.translatable(key), (button, value) -> onChange.accept(value));
 	}

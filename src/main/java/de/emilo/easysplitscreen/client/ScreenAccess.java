@@ -1,7 +1,11 @@
 package de.emilo.easysplitscreen.client;
 
 import net.minecraft.client.Minecraft;
+//? if >=1.21.2 {
 import net.minecraft.client.gui.components.toasts.ToastManager;
+//?} else {
+/*import net.minecraft.client.gui.components.toasts.ToastComponent;
+*///?}
 import net.minecraft.client.gui.screens.Overlay;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -34,11 +38,26 @@ final class ScreenAccess {
 		*///?}
 	}
 
+	//? if >=1.21.2 {
 	static ToastManager toasts(Minecraft minecraft) {
 		//? if >=26.2 {
 		return minecraft.gui.toastManager();
 		//?} else {
 		/*return minecraft.getToastManager();
+		*///?}
+	}
+	//?} else {
+	/*static ToastComponent toasts(Minecraft minecraft) {
+		return minecraft.getToasts();
+	}
+	*///?}
+
+	/** Runs the task on the next tick of the render thread. */
+	static void later(Minecraft minecraft, Runnable task) {
+		//? if >=1.21.2 {
+		minecraft.schedule(task);
+		//?} else {
+		/*minecraft.tell(task);
 		*///?}
 	}
 }

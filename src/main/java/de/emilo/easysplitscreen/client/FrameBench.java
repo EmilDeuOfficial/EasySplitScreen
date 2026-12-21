@@ -5,7 +5,15 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
+//? if >=26.1 {
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+//?} else if >=1.21.11 {
+/*import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+*///?} else if >=1.21.9 {
+/*import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+*///?} else {
+/*import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+*///?}
 import org.slf4j.LoggerFactory;
 
 /** Records frame durations for a short time span. Only used by the development test run. */
@@ -22,7 +30,17 @@ final class FrameBench {
 	}
 
 	static void register() {
+		//? if >=26.1 {
 		LevelRenderEvents.END_MAIN.register(context -> frame());
+		//?} else if >=1.21.11 {
+		/*WorldRenderEvents.END_MAIN.register(context -> frame());
+		*///?} else if >=1.21.9 {
+		/*// Fabric API had no world render events between the two rendering rewrites; the HUD is drawn once per frame too.
+		HudElementRegistry.addLast(net.minecraft.resources.Identifier.fromNamespaceAndPath("easysplitscreen", "bench"),
+				(graphics, delta) -> frame());
+		*///?} else {
+		/*WorldRenderEvents.END.register(context -> frame());
+		*///?}
 	}
 
 	static void measure(Path file, int seconds) {

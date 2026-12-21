@@ -1,5 +1,6 @@
 package de.emilo.easysplitscreen.client;
 
+//? if >=26.1 {
 import dev.isxander.controlify.impl.Controlify;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.LoggerFactory;
@@ -138,3 +139,181 @@ final class ControlifyBridge {
 		LoggerFactory.getLogger("easysplitscreen").warn("This Controlify version cannot be steered", e);
 	}
 }
+//?} else {
+/*import dev.isxander.controlify.Controlify;
+import dev.isxander.controlify.controller.ControllerEntity;
+import java.util.List;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import org.slf4j.LoggerFactory;
+
+//
+// Gives each client exactly one controller. Controlify 3 has no setting for that, so every other
+// controller is closed in this client and closed again whenever it shows up. All use of Controlify
+// is here, because it relies on internals that may change between versions.
+//
+final class ControlifyBridge {
+	// How often the assignment is enforced again, in ticks.
+	private static final int CHECK_TICKS = 20;
+
+	private static boolean broken = !FabricLoader.getInstance().isModLoaded("controlify");
+
+	private static boolean restricted;
+	// The only controller this client may use; null means none.
+	private static String assigned;
+	private static boolean savedOutOfFocus;
+	private static boolean savedOutOfFocusKnown;
+	private static boolean hooked;
+	private static int ticks;
+
+	private ControlifyBridge() {
+	}
+
+	static boolean available() {
+		return !broken;
+	}
+
+	// The controller this client used last, null if unknown.
+	static String currentPad() {
+		if (broken) {
+			return null;
+		}
+
+		try {
+			return Controlify.instance().getCurrentController().map(ControllerEntity::uid).orElse(null);
+		} catch (Throwable e) {
+			fail(e);
+			return null;
+		}
+	}
+
+	// True once this client is being played with its controller.
+	static boolean playingWithController() {
+		if (broken) {
+			return false;
+		}
+
+		try {
+			return Controlify.instance().currentInputMode().isController();
+		} catch (Throwable e) {
+			fail(e);
+			return false;
+		}
+	}
+
+	// Nothing is written to player 1's controller settings in this version, so there is nothing to repair.
+	static void repairHost() {
+	}
+
+	// Ties the host to its controller, or to none. Does nothing if that is already the case.
+	static void pinHost(String pad) {
+		restrict(pad);
+	}
+
+	static void releaseHost() {
+		if (broken || !restricted) {
+			return;
+		}
+
+		restricted = false;
+		assigned = null;
+
+		try {
+			var config = Controlify.instance().config();
+
+			if (savedOutOfFocusKnown) {
+				config.getSettings().globalSettings().outOfFocusInput = savedOutOfFocus;
+				savedOutOfFocusKnown = false;
+				config.saveSafely();
+			}
+
+			// The controllers closed for the split come back.
+			Controlify.instance().discoverControllers();
+		} catch (Throwable e) {
+			fail(e);
+		}
+	}
+
+	static void useInGuest(String pad) {
+		if (broken) {
+			return;
+		}
+
+		restrict(pad);
+		LoggerFactory.getLogger("easysplitscreen").info("Controller of this player: {}", pad == null ? "none" : pad);
+	}
+
+	private static void restrict(String pad) {
+		if (broken) {
+			return;
+		}
+
+		try {
+			var settings = Controlify.instance().config().getSettings().globalSettings();
+
+			if (!savedOutOfFocusKnown) {
+				savedOutOfFocus = settings.outOfFocusInput;
+				savedOutOfFocusKnown = true;
+			}
+
+			settings.outOfFocusInput = true;
+			restricted = true;
+			assigned = pad;
+			hook();
+			enforce();
+		} catch (Throwable e) {
+			fail(e);
+		}
+	}
+
+	private static void hook() {
+		if (hooked) {
+			return;
+		}
+
+		hooked = true;
+		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
+			if (restricted && !broken && ++ticks % CHECK_TICKS == 0) {
+				try {
+					enforce();
+				} catch (Throwable e) {
+					fail(e);
+				}
+			}
+		});
+	}
+
+	// Closes every controller but the assigned one and makes that one the active controller.
+	private static void enforce() {
+		var controlify = Controlify.instance();
+		var manager = controlify.getControllerManager().orElse(null);
+
+		if (manager == null) {
+			return;
+		}
+
+		ControllerEntity keep = null;
+
+		for (ControllerEntity controller : List.copyOf(manager.getConnectedControllers())) {
+			if (controller.uid().equals(assigned)) {
+				keep = controller;
+			} else {
+				manager.closeController(controller.uid());
+			}
+		}
+
+		if (keep != null) {
+			ControllerEntity chosen = keep;
+
+			if (controlify.getCurrentController().map(current -> current != chosen).orElse(true)) {
+				controlify.setCurrentController(chosen, false);
+			}
+		}
+	}
+
+	private static void fail(Throwable e) {
+		broken = true;
+		LoggerFactory.getLogger("easysplitscreen").warn("This Controlify version cannot be steered", e);
+	}
+}
+*///?}

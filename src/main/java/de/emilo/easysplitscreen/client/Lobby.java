@@ -8,10 +8,18 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+//? if >=1.21.9 {
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+//?} else {
+/*import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+*///?}
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+//? if >=26.1 {
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+//?} else {
+/*import net.minecraft.client.gui.GuiGraphics;
+*///?}
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -41,12 +49,16 @@ final class Lobby {
 
 	static void init() {
 		ClientTickEvents.END_CLIENT_TICK.register(Lobby::tick);
+		//? if >=1.21.9 {
 		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("easysplitscreen", "join"),
 				//? if >=26.4 {
 				Lobby::render);
 				//?} else {
 				/*(graphics, delta) -> render(graphics));
 				*///?}
+		//?} else {
+		/*HudRenderCallback.EVENT.register((graphics, delta) -> render(graphics));
+		*///?}
 	}
 
 	/** A controller player 1 is not using, for player 2 when joining by mouse. */
@@ -150,7 +162,11 @@ final class Lobby {
 		}
 	}
 
+	//? if >=26.1 {
 	private static void render(GuiGraphicsExtractor graphics) {
+	//?} else {
+	/*private static void render(GuiGraphics graphics) {
+	*///?}
 		Minecraft minecraft = Minecraft.getInstance();
 		Font font = minecraft.font;
 
@@ -159,7 +175,7 @@ final class Lobby {
 				String text = Component.translatable("easysplitscreen.lobby.joining", Settings.get().guestName(),
 						HostSession.joiningSeconds()).getString();
 				panel(graphics, font, (graphics.guiWidth() - font.width(text)) / 2 - 6, 8, font.width(text) + 12, 16);
-				graphics.text(font, text, (graphics.guiWidth() - font.width(text)) / 2, 12, 0xFFFFFFFF);
+				text(graphics, font, text, (graphics.guiWidth() - font.width(text)) / 2, 12, 0xFFFFFFFF);
 			}
 
 			return;
@@ -171,7 +187,7 @@ final class Lobby {
 		int y = (graphics.guiHeight() - height) / 2;
 
 		panel(graphics, font, x, y, width, height);
-		graphics.text(font, Component.translatable("easysplitscreen.lobby.title").getString(), x + 8, y + 6, 0xFFFFD84D);
+		text(graphics, font, Component.translatable("easysplitscreen.lobby.title").getString(), x + 8, y + 6, 0xFFFFD84D);
 
 		if (menu.typing()) {
 			renderKeyboard(graphics, font, x, y);
@@ -185,16 +201,20 @@ final class Lobby {
 					graphics.fill(x + 4, top - 2, x + width - 4, top + 10, 0xFF4A6FA5);
 				}
 
-				graphics.text(font, text, x + 8, top, 0xFFFFFFFF);
+				text(graphics, font, text, x + 8, top, 0xFFFFFFFF);
 			}
 		}
 
-		graphics.text(font, Component.translatable(menu.typing() ? "easysplitscreen.lobby.keys" : "easysplitscreen.lobby.choose")
+		text(graphics, font, Component.translatable(menu.typing() ? "easysplitscreen.lobby.keys" : "easysplitscreen.lobby.choose")
 				.getString(), x + 8, y + height - 12, 0xFFAAAAAA);
 	}
 
+	//? if >=26.1 {
 	private static void renderKeyboard(GuiGraphicsExtractor graphics, Font font, int x, int y) {
-		graphics.text(font, menu.typed() + "_", x + 8, y + 20, 0xFFFFFFFF);
+	//?} else {
+	/*private static void renderKeyboard(GuiGraphics graphics, Font font, int x, int y) {
+	*///?}
+		text(graphics, font, menu.typed() + "_", x + 8, y + 20, 0xFFFFFFFF);
 		String letters = menu.letters();
 
 		for (int i = 0; i < letters.length(); i++) {
@@ -205,12 +225,44 @@ final class Lobby {
 				graphics.fill(left - 4, top - 2, left + 10, top + 10, 0xFF4A6FA5);
 			}
 
-			graphics.text(font, String.valueOf(letters.charAt(i)), left, top, 0xFFFFFFFF);
+			text(graphics, font, String.valueOf(letters.charAt(i)), left, top, 0xFFFFFFFF);
 		}
 	}
 
+	//? if >=26.1 {
 	private static void panel(GuiGraphicsExtractor graphics, Font font, int x, int y, int width, int height) {
+	//?} else {
+	/*private static void panel(GuiGraphics graphics, Font font, int x, int y, int width, int height) {
+	*///?}
 		graphics.fill(x, y, x + width, y + height, 0xE0101018);
-		graphics.outline(x, y, width, height, 0xFF4A6FA5);
+		outline(graphics, x, y, width, height, 0xFF4A6FA5);
 	}
+
+	//? if >=26.1 {
+	private static void text(GuiGraphicsExtractor graphics, Font font, String text, int x, int y, int color) {
+		graphics.text(font, text, x, y, color);
+	}
+	//?} else {
+	/*private static void text(GuiGraphics graphics, Font font, String text, int x, int y, int color) {
+		graphics.drawString(font, text, x, y, color);
+	}
+	*///?}
+
+	//? if >=26.1 {
+	private static void outline(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int color) {
+		graphics.outline(x, y, width, height, color);
+	}
+	//?} else if >=1.21.11 {
+	/*private static void outline(GuiGraphics graphics, int x, int y, int width, int height, int color) {
+		graphics.renderOutline(x, y, width, height, color);
+	}
+	*///?} else if >=1.21.9 {
+	/*private static void outline(GuiGraphics graphics, int x, int y, int width, int height, int color) {
+		graphics.submitOutline(x, y, width, height, color);
+	}
+	*///?} else {
+	/*private static void outline(GuiGraphics graphics, int x, int y, int width, int height, int color) {
+		graphics.renderOutline(x, y, width, height, color);
+	}
+	*///?}
 }

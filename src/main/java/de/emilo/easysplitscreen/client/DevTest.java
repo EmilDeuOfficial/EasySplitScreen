@@ -242,7 +242,7 @@ final class DevTest {
 
 			for (var player : minecraft.level.players()) {
 				if (player != minecraft.player) {
-					log("DeuCore sees " + player.getGameProfile().name() + " as "
+					log("DeuCore sees " + Profiles.name(player.getGameProfile()) + " as "
 							+ cosmetics.getMethod("isDeuUser", java.util.UUID.class).invoke(null, player.getUUID()) + " "
 							+ cosmetics.getMethod("loadoutFor", java.util.UUID.class).invoke(null, player.getUUID()) + " wing size "
 							+ cosmetics.getMethod("wingScale", java.util.UUID.class).invoke(null, player.getUUID()) + " instead of elytra "
@@ -257,7 +257,7 @@ final class DevTest {
 	/** Both on a platform looking the same way, so that the one behind sees the other's back. */
 	private static void faceEachOther(Minecraft minecraft, boolean hostInFront) {
 		IntegratedServer server = minecraft.getSingleplayerServer();
-		String host = minecraft.player.getGameProfile().name();
+		String host = Profiles.name(minecraft.player.getGameProfile());
 		server.execute(() -> {
 			for (String command : new String[] {"fill -6 149 -6 6 149 10 smooth_stone", "gamemode creative @a",
 					"tp " + host + " 0.5 150 " + (hostInFront ? "3.5" : "0.5") + " 0 8",
@@ -301,8 +301,21 @@ final class DevTest {
 			minecraft.createWorldOpenFlows().openWorld(WORLD, () -> {
 			});
 		} else {
+			//? if >=26.1 {
 			LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, LevelSettings.DifficultySettings.DEFAULT, true,
 					WorldDataConfiguration.DEFAULT);
+			//?} else if >=1.21.11 {
+			/*LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, false, net.minecraft.world.Difficulty.NORMAL, true,
+					new net.minecraft.world.level.gamerules.GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures()),
+					WorldDataConfiguration.DEFAULT);
+			*///?} else if >=1.21.2 {
+			/*LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, false, net.minecraft.world.Difficulty.NORMAL, true,
+					new net.minecraft.world.level.GameRules(WorldDataConfiguration.DEFAULT.enabledFeatures()),
+					WorldDataConfiguration.DEFAULT);
+			*///?} else {
+			/*LevelSettings settings = new LevelSettings(WORLD, GameType.CREATIVE, false, net.minecraft.world.Difficulty.NORMAL, true,
+					new net.minecraft.world.level.GameRules(), WorldDataConfiguration.DEFAULT);
+			*///?}
 			minecraft.createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(8675309L, true, false),
 					WorldPresets::createNormalWorldDimensions, new SelectWorldScreen(new TitleScreen()));
 		}

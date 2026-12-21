@@ -5,12 +5,26 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+//? if >=26.1 {
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+//?} else {
+/*import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+*///?}
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.network.chat.Component;
 
 /** {@code /splitscreen on|off|status|reload}, with the short form {@code /ess}. Client side only. */
 public final class SplitCommand {
 	private SplitCommand() {
+	}
+
+	private static LiteralArgumentBuilder<FabricClientCommandSource> literal(String name) {
+		//? if >=26.1 {
+		return ClientCommands.literal(name);
+		//?} else {
+		/*return ClientCommandManager.literal(name);
+		*///?}
 	}
 
 	/**
@@ -22,8 +36,8 @@ public final class SplitCommand {
 	public static void register(BooleanSupplier start, BooleanSupplier stop, Supplier<List<Component>> status, Runnable reload) {
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
 			for (String name : new String[] {"splitscreen", "ess"}) {
-				dispatcher.register(ClientCommands.literal(name)
-						.then(ClientCommands.literal("on").executes(context -> {
+				dispatcher.register(literal(name)
+						.then(literal("on").executes(context -> {
 							if (!start.getAsBoolean()) {
 								context.getSource().sendError(Component.translatable("easysplitscreen.command.cannot_start"));
 								return 0;
@@ -31,7 +45,7 @@ public final class SplitCommand {
 
 							return Command.SINGLE_SUCCESS;
 						}))
-						.then(ClientCommands.literal("off").executes(context -> {
+						.then(literal("off").executes(context -> {
 							if (!stop.getAsBoolean()) {
 								context.getSource().sendError(Component.translatable("easysplitscreen.command.not_running"));
 								return 0;
@@ -39,11 +53,11 @@ public final class SplitCommand {
 
 							return Command.SINGLE_SUCCESS;
 						}))
-						.then(ClientCommands.literal("status").executes(context -> {
+						.then(literal("status").executes(context -> {
 							status.get().forEach(context.getSource()::sendFeedback);
 							return Command.SINGLE_SUCCESS;
 						}))
-						.then(ClientCommands.literal("reload").executes(context -> {
+						.then(literal("reload").executes(context -> {
 							reload.run();
 							context.getSource().sendFeedback(Component.translatable("easysplitscreen.command.reloaded"));
 							return Command.SINGLE_SUCCESS;

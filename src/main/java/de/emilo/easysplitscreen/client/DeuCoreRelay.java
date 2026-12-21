@@ -44,7 +44,7 @@ final class DeuCoreRelay {
 			register();
 		});
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
-				send(server, RELAY.left(handler.getOwner().id(), online(server))));
+				send(server, RELAY.left(Profiles.id(handler.getOwner()), online(server))));
 	}
 
 	private static void register() {
