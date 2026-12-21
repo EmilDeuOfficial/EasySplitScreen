@@ -55,6 +55,11 @@ final class HostSession {
 	private HostSession() {
 	}
 
+	/** True while a second client runs, also one that only waits in the background. */
+	static boolean guestRunning() {
+		return guest != null;
+	}
+
 	static boolean isActive() {
 		return state != State.IDLE;
 	}
@@ -157,6 +162,9 @@ final class HostSession {
 			Map<String, String> extraEnv, String shaderPack) {
 		SplitConfig config = Settings.get().withGuest(name);
 		Settings.set(config);
+		// With keyboard and mouse for player 1 all controllers are player 2's, even one this client does not see.
+		String orderPad = pad != null ? pad : Lobby.hostPlaysWithPad() ? null : JoinOrder.ANY_PAD;
+		LOGGER.info("Order for {}: controller {}, connected {}", name, orderPad, Pads.connected());
 
 		try {
 			// A waiting client belongs to another name; names have their own game folders.
@@ -171,7 +179,7 @@ final class HostSession {
 				Map<String, String> env = new HashMap<>(extraEnv);
 
 				// Only a player 2 without controller next to a player 1 with one needs keyboard and mouse.
-				if (pad != null || !Lobby.hostPlaysWithPad()) {
+				if (orderPad != null || !Lobby.hostPlaysWithPad()) {
 					env.put("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0");
 				}
 
@@ -183,10 +191,10 @@ final class HostSession {
 			SplitWindow.place(minecraft, config.layout().host(screen));
 			GuestAccess.setGuestName(name);
 			JoinOrder order = new JoinOrder(port, GuestAccess.TICKETS.issue(name), config.layout().guest(screen),
-					config.fpsLimit(), pad,
+					config.fpsLimit(), orderPad,
 					JoinOrder.worldLabel(server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize().getFileName().toString()));
 			tell(order.line());
-			guestPad = pad;
+			guestPad = orderPad;
 			state = State.JOINING;
 			ticks = 0;
 		} catch (IOException | RuntimeException e) {

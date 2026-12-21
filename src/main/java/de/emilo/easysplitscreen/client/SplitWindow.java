@@ -19,9 +19,15 @@ final class SplitWindow {
 	/** How long after the split a minimized window is brought back, in ticks. */
 	private static final int WATCH_TICKS = 20 * 6;
 
+	/** How long after placing the window its size is checked and applied again, in ticks. */
+	private static final int ENFORCE_TICKS = 20 * 3;
+
 	private static ScreenArea previous;
 	private static int watchTicks;
 	private static boolean watching;
+	private static ScreenArea wanted;
+	private static int enforceTicks;
+	private static boolean enforcing;
 
 	private SplitWindow() {
 	}
@@ -95,6 +101,34 @@ final class SplitWindow {
 		setBordered(handle, false);
 		setBounds(handle, area);
 		WindowLayer.reset();
+		enforce(area);
+	}
+
+	/**
+	 * Leaving fullscreen only happens at the end of the frame, and the window then goes back to its old windowed
+	 * size. That would undo the size set just now, so it is set again until the window has it.
+	 */
+	private static void enforce(ScreenArea area) {
+		wanted = area;
+		enforceTicks = ENFORCE_TICKS;
+
+		if (enforcing) {
+			return;
+		}
+
+		enforcing = true;
+		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
+			if (wanted == null || enforceTicks <= 0) {
+				return;
+			}
+
+			Window window = minecraft.getWindow();
+
+			if (--enforceTicks % 2 == 0 && (window.getX() != wanted.x() || window.getY() != wanted.y()
+					|| window.getScreenWidth() != wanted.width() || window.getScreenHeight() != wanted.height())) {
+				setBounds(handle(window), wanted);
+			}
+		});
 	}
 
 	/** Ends the split: player 1 gets the whole screen. */
@@ -102,6 +136,8 @@ final class SplitWindow {
 		if (previous == null) {
 			return;
 		}
+
+		wanted = null;
 
 		long handle = handle(minecraft.getWindow());
 		WindowLayer.release(minecraft);

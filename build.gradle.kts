@@ -52,11 +52,13 @@ loom {
         // One folder per version, because each needs mods built for it. 26.4 keeps the original "run".
         runDirectory = rootProject.file(if (sc.current.version == "26.4") "run" else "run-${sc.current.version}")
 
-        // Scripted test run: -PdevTest=<run name> [-PdevPrepare=OFF|ALWAYS]
+        // Scripted test run: -PdevTest=<run name> [-PdevPrepare=OFF|AUTO|ALWAYS] [-PdevRealPads=true]
         providers.gradleProperty("devTest").orNull?.let { run ->
             jvmArguments.add("-Deasysplitscreen.devTest=$run")
             jvmArguments.add("-Deasysplitscreen.devSkipAccountCheck=true")
             providers.gradleProperty("devPrepare").orNull?.let { jvmArguments.add("-Deasysplitscreen.devPrepare=$it") }
+            providers.gradleProperty("devRealPads").orNull?.let { jvmArguments.add("-Deasysplitscreen.devRealPads=$it") }
+            providers.gradleProperty("devRounds").orNull?.let { jvmArguments.add("-Deasysplitscreen.devRounds=$it") }
         }
     }
 }

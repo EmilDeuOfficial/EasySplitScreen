@@ -1,5 +1,6 @@
 package de.emilo.easysplitscreen.client;
 
+import de.emilo.easysplitscreen.join.JoinOrder;
 //? if >=26.1 {
 import dev.isxander.controlify.impl.Controlify;
 import net.fabricmc.loader.api.FabricLoader;
@@ -120,8 +121,11 @@ final class ControlifyBridge {
 		}
 
 		try {
-			apply(pad == null ? NONE : pad, true);
-			LoggerFactory.getLogger("easysplitscreen").info("Controller of this player: {}", pad == null ? "none" : pad);
+			boolean any = JoinOrder.ANY_PAD.equals(pad);
+
+			// No controller id means Controlify picks one itself, also one that shows up a moment later.
+			apply(any ? null : pad == null ? NONE : pad, true);
+			LoggerFactory.getLogger("easysplitscreen").info("Controller of this player: {}", any ? "any" : pad == null ? "none" : pad);
 		} catch (Throwable e) {
 			fail(e);
 		}
@@ -164,6 +168,8 @@ final class ControlifyBridge {
 	private static boolean savedOutOfFocus;
 	private static boolean savedOutOfFocusKnown;
 	private static boolean hooked;
+	// Every controller may be used, none is closed.
+	private static boolean any;
 	private static int ticks;
 
 	private ControlifyBridge() {
@@ -207,6 +213,7 @@ final class ControlifyBridge {
 
 	// Ties the host to its controller, or to none. Does nothing if that is already the case.
 	static void pinHost(String pad) {
+		any = false;
 		restrict(pad);
 	}
 
@@ -239,8 +246,9 @@ final class ControlifyBridge {
 			return;
 		}
 
-		restrict(pad);
-		LoggerFactory.getLogger("easysplitscreen").info("Controller of this player: {}", pad == null ? "none" : pad);
+		any = JoinOrder.ANY_PAD.equals(pad);
+		restrict(any ? null : pad);
+		LoggerFactory.getLogger("easysplitscreen").info("Controller of this player: {}", any ? "any" : pad == null ? "none" : pad);
 	}
 
 	private static void restrict(String pad) {
@@ -285,6 +293,10 @@ final class ControlifyBridge {
 
 	// Closes every controller but the assigned one and makes that one the active controller.
 	private static void enforce() {
+		if (any) {
+			return;
+		}
+
 		var controlify = Controlify.instance();
 		var manager = controlify.getControllerManager().orElse(null);
 

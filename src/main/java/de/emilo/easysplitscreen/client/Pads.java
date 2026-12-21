@@ -100,6 +100,10 @@ final class Pads {
 		}
 	}
 
+	private static void removed(Pad pad) {
+		LoggerFactory.getLogger("easysplitscreen").info("Controller gone: {}", pad.uid);
+	}
+
 	private static void added(Pad pad) {
 		OPEN.put(pad.id, pad);
 		LoggerFactory.getLogger("easysplitscreen").info("Controller connected: {}", pad.uid);
@@ -160,12 +164,14 @@ final class Pads {
 			present.add(ids.get(i));
 		}
 
+		// The second client takes a controller for itself; this client then no longer sees it, but it still exists.
 		OPEN.entrySet().removeIf(entry -> {
-			if (present.contains(entry.getKey())) {
+			if (present.contains(entry.getKey()) || HostSession.guestRunning()) {
 				return false;
 			}
 
 			SDLGamepad.SDL_CloseGamepad(entry.getValue().handle);
+			removed(entry.getValue());
 			return true;
 		});
 
@@ -230,7 +236,12 @@ final class Pads {
 			boolean usable = GLFW.glfwJoystickPresent(id) && GLFW.glfwJoystickIsGamepad(id);
 
 			if (!usable) {
-				OPEN.remove(id);
+				// The second client takes a controller for itself; this client then no longer sees it, but it still exists.
+				Pad gone = HostSession.guestRunning() ? null : OPEN.remove(id);
+
+				if (gone != null) {
+					removed(gone);
+				}
 			} else if (!OPEN.containsKey(id)) {
 				Pad pad = new Pad();
 				pad.id = id;

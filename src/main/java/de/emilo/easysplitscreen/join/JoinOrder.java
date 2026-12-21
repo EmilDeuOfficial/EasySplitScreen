@@ -11,6 +11,11 @@ import de.emilo.easysplitscreen.guest.ScreenArea;
 public record JoinOrder(int port, String ticket, ScreenArea area, int fpsLimit, String pad, String world) {
 	private static final String COMMAND = "JOIN";
 	private static final String PAD_COMMAND = "PAD ";
+	/**
+	 * Pad value for "use any controller you find": player 1 plays with keyboard and mouse, so every controller
+	 * belongs to player 2, whether or not player 1's client has noticed one.
+	 */
+	public static final String ANY_PAD = "*";
 
 	public static String worldLabel(String worldFolder) {
 		return "splitscreen-" + worldFolder.replaceAll("[^A-Za-z0-9_-]", "_");

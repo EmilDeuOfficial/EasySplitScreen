@@ -31,9 +31,15 @@ final class DevTest {
 	private static final String BENCH_ENV = "EASYSPLIT_BENCH";
 	private static final int SETTLE_TICKS = 20 * 30;
 	private static final int SECONDS = 20;
+	/** Use the real controllers of this computer and join as the pause menu does, without virtual ones. */
+	private static final boolean REAL_PADS = Boolean.getBoolean("easysplitscreen.devRealPads");
+
+	/** How often player 2 leaves and comes back during one run. */
+	private static final int ROUNDS = Integer.getInteger("easysplitscreen.devRounds", 1);
 
 	private static int ticks;
 	private static int step;
+	private static int rounds;
 //? if >=26.3 {
 	private static DevPad host;
 	private static DevPad guest;
@@ -107,14 +113,24 @@ final class DevTest {
 				if (minecraft.level != null && minecraft.player != null && ticks > 100) {
 					prepareScene(minecraft);
 //? if >=26.3 {
-					host = new DevPad(1);
+					if (!REAL_PADS) {
+						host = new DevPad(1);
+					}
 //?}
 					next();
 				}
 			}
 //? if >=26.3 {
 			case 2 -> {
-				if (ticks == 20) {
+				if (REAL_PADS) {
+					// Like the pause menu: join with whichever controller is free now.
+					if (ticks == 20 * 40) {
+						log("Joining without telling a controller, free one would be " + Lobby.freePad() + " of " + Pads.connected());
+						HostSession.join(minecraft, "Player2", null, Map.of(), null);
+						step = 3;
+						next();
+					}
+				} else if (ticks == 20) {
 					// Player 1 uses the first controller.
 					host.press(SDLGamepad.SDL_GAMEPAD_BUTTON_NORTH);
 				} else if (ticks == 40) {
@@ -182,7 +198,7 @@ final class DevTest {
 				if (ticks > 20 * 8) {
 					logWindow(minecraft, "While split");
 					IntegratedServer server = minecraft.getSingleplayerServer();
-					server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "kick Player2"));
+					server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "kick " + Settings.get().guestName()));
 					next();
 				}
 			}
@@ -190,7 +206,8 @@ final class DevTest {
 				if (ticks == 60) {
 					logWindow(minecraft, "3 s after player 2 left");
 				} else if (ticks > 20 * 20) {
-					HostSession.join(minecraft, "Player2", null, Map.of(), null);
+					log("Joining again with the free controller " + Lobby.freePad() + " of " + Pads.connected());
+					HostSession.join(minecraft, Settings.get().guestName(), REAL_PADS ? Lobby.freePad() : null, Map.of(), null);
 					next();
 				}
 			}
@@ -205,6 +222,16 @@ final class DevTest {
 			case 10 -> {
 				if (ticks == 100) {
 					logWindow(minecraft, "Split again");
+
+					if (++rounds < ROUNDS) {
+						// Another time: leave and come back, to see whether the second window gets its layer every time.
+						IntegratedServer server = minecraft.getSingleplayerServer();
+						server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "kick " + Settings.get().guestName()));
+						step = 7;
+						next();
+						return;
+					}
+
 					HostSession.stop(minecraft);
 				} else if (ticks == 160) {
 					logWindow(minecraft, "3 s after stopping split screen");

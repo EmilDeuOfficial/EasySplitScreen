@@ -21,6 +21,13 @@ class JoinLogicTest {
 	}
 
 	@Test
+	void anyControllerSurvivesTheWire() {
+		JoinOrder any = new JoinOrder(7, "t", new ScreenArea(0, 540, 1920, 540), 60, JoinOrder.ANY_PAD, "splitscreen-a");
+		assertEquals(any, JoinOrder.parse(any.line()));
+		assertEquals(JoinOrder.ANY_PAD, JoinOrder.parse(any.line()).pad());
+	}
+
+	@Test
 	void controllerHandedOverLaterSurvivesTheWire() {
 		assertEquals("f00d-1", JoinOrder.parsePad(JoinOrder.padLine("f00d-1")));
 		assertNull(JoinOrder.parsePad("PAD"));
