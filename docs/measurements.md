@@ -29,7 +29,23 @@ Limits of these numbers:
 - The camera does not move and there are no mobs to speak of. Play with a moving camera will be
   harder on both clients.
 - The 1% low is below 60 even for the host alone.
-- Headroom above the 60 FPS limit was not measured.
+- Headroom above the 60 FPS limit was not measured in these runs, see the next section for the frame
+  rate without a limit as reported by the project owner.
+
+## Frame rate in the owner's game (reported 2026-12-21)
+
+Average frame rate as read from the game by the project owner on the same PC (Ryzen 7 5800X3D,
+RTX 3060 12 GB), Sodium and Iris installed:
+
+| Situation | Player | FPS |
+|---|---|---|
+| Playing alone | player 1 | about 600 |
+| Split screen | player 1 | about 300 |
+| Split screen | player 2 | about 400 |
+
+These are the values the owner reported, not a scripted run. The frame rate limit, render
+distance, shader use and exact spot were not recorded, and there are no 1% low, RAM or VRAM
+values for them.
 
 ## Joining (2026-12-19, development client, with Controlify)
 
