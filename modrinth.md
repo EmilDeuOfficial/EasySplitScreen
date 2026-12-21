@@ -25,8 +25,6 @@ No second account needed. Sodium and Iris keep working for both players.
 - **DeuClient cosmetics** - with DeuClient, both players see each other's cape, wings and wing size
 - **Only this computer can use the pass** - your world is opened on 127.0.0.1 and the guest needs a one-time ticket
 
----
-
 ### Configuration
 
 Change the settings with Mod Menu, or edit `config/easysplitscreen.properties`:
@@ -57,13 +55,9 @@ Press Options (Start) on a controller that player 1 does not use. Controlify tur
 | A / Cross | Choose a name, or type a new one with Controlify's on-screen keyboard |
 | B / Circle | Cancel |
 
----
-
 ### Permissions
 
 None. This is a client mod and works only in your own singleplayer world.
-
----
 
 ### Commands
 
@@ -75,8 +69,6 @@ None. This is a client mod and works only in your own singleplayer world.
 | `/splitscreen reload` | Read the settings file again |
 
 Alias: `/ess`
-
----
 
 ### Requirements
 
@@ -97,8 +89,6 @@ Two jars, pick the one for your Minecraft version:
 
 > **Forge, NeoForge and Quilt are not supported.** A signed in Minecraft account is required to start split screen.
 
----
-
 ### Compatible mods
 
 Player 2 runs the same mods as you, each with its own settings, so they work separately for both players.
@@ -113,8 +103,6 @@ These mods exist for every supported Minecraft version, except where noted:
 | Controlify, YACL (required) | 26.4.1 has no own build, the 26.4 builds accept it and work |
 
 On 26.4.1, use the Iris and Sodium builds made for 26.4.1.
-
----
 
 ### How it works
 

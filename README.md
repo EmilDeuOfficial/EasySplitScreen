@@ -9,8 +9,6 @@ of their own on the same computer, with their own settings, HUD and graphics opt
 
 No second account needed. Sodium and Iris keep working for both players.
 
----
-
 ## Features
 
 - **Join like on consoles** - press Options (Start) on a free controller, pick a name, done
@@ -23,8 +21,6 @@ No second account needed. Sodium and Iris keep working for both players.
 - **Whole screen** - the two windows cover the task bar, and player 1 goes back to fullscreen afterwards
 - **DeuClient cosmetics** - with DeuClient, both players see each other's cape, wings and wing size
 - **Only this computer can use the pass** - your world is opened on 127.0.0.1 and the guest needs a one-time ticket
-
----
 
 ## Configuration
 
@@ -56,13 +52,9 @@ Press Options (Start) on a controller that player 1 does not use. Controlify tur
 | A / Cross | Choose a name, or type a new one with Controlify's on-screen keyboard |
 | B / Circle | Cancel |
 
----
-
 ## Permissions
 
 None. This is a client mod and works only in your own singleplayer world.
-
----
 
 ## Commands
 
@@ -74,8 +66,6 @@ None. This is a client mod and works only in your own singleplayer world.
 | `/splitscreen reload` | Read the settings file again |
 
 Alias: `/ess`
-
----
 
 ## Requirements
 
@@ -96,8 +86,6 @@ Two jars, pick the one for your Minecraft version:
 
 > **Forge, NeoForge and Quilt are not supported.** A signed in Minecraft account is required to start split screen.
 
----
-
 ## Compatible mods
 
 Player 2 runs the same mods as you, each with its own settings, so they work separately for both players.
@@ -113,8 +101,6 @@ These mods exist for every supported Minecraft version, except where noted:
 
 On 26.4.1, use the Iris and Sodium builds made for 26.4.1.
 
----
-
 ## How it works
 
 The mod starts a second Minecraft client with the same Java runtime, mods and launch options as
@@ -122,8 +108,6 @@ yours, but with its own game folder in `easysplitscreen/guests/<name>/`. Your ac
 removed from that launch. Your world is opened on the loopback address only, and the guest
 presents a random one-time ticket in the handshake. Every other network login is checked as
 usual, and nobody can join under the host's name.
-
----
 
 ## Source
 
