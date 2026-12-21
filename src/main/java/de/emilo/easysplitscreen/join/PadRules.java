@@ -23,6 +23,17 @@ public final class PadRules {
 		return inUse != null && connected.contains(inUse) ? inUse : connected.getFirst();
 	}
 
+	/**
+	 * Which controller asked to join, when a controller opened the pause menu.
+	 *
+	 * @param hostPad player 1's controller, null if they use keyboard and mouse
+	 * @param inUse the controller Controlify reports as active now
+	 * @return the controller of a player who wants to join, null if player 1 just opened their own pause menu
+	 */
+	public static String joiningPad(String hostPad, String inUse) {
+		return inUse == null || inUse.equals(hostPad) ? null : inUse;
+	}
+
 	/** A controller for player 2, null if there is none. */
 	public static String freePad(String hostPad, List<String> connected) {
 		return connected.stream().filter(pad -> !pad.equals(hostPad)).findFirst().orElse(null);

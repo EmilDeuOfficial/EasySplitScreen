@@ -10,14 +10,18 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
-/** The name picker for mouse and keyboard, opened from the pause menu and by command. */
+/** The name picker, opened from the pause menu, by command and when a controller opens the pause menu. */
 final class JoinScreen extends Screen {
 	private static final int WIDTH = 200;
 
 	private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this, 24, 28);
 
-	JoinScreen() {
+	/** The controller of the joining player, null if they join by mouse. */
+	private final String pad;
+
+	JoinScreen(String pad) {
 		super(Component.translatable("easysplitscreen.lobby.title"));
+		this.pad = pad;
 	}
 
 	@Override
@@ -44,9 +48,9 @@ final class JoinScreen extends Screen {
 		repositionElements();
 	}
 
-	private void join(String name) {
+	void join(String name) {
 		ScreenAccess.set(minecraft, null);
-		HostSession.join(minecraft, name, Lobby.freePad(), Map.of(), null);
+		HostSession.join(minecraft, name, pad != null ? pad : Lobby.freePad(), Map.of(), null);
 	}
 
 	@Override

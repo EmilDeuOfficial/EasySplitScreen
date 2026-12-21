@@ -3,6 +3,7 @@ package de.emilo.easysplitscreen.client;
 import de.emilo.easysplitscreen.join.JoinOrder;
 //? if >=26.1 {
 import dev.isxander.controlify.impl.Controlify;
+import java.util.List;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.LoggerFactory;
 
@@ -39,6 +40,20 @@ final class ControlifyBridge {
 		} catch (Throwable e) {
 			fail(e);
 			return null;
+		}
+	}
+
+	/** Identifiers of the connected controllers, as Controlify sees them. */
+	static List<String> connected() {
+		if (broken) {
+			return List.of();
+		}
+
+		try {
+			return Controlify.instance().getConnectedControllers().stream().map(controller -> controller.uid()).toList();
+		} catch (Throwable e) {
+			fail(e);
+			return List.of();
 		}
 	}
 
@@ -190,6 +205,22 @@ final class ControlifyBridge {
 		} catch (Throwable e) {
 			fail(e);
 			return null;
+		}
+	}
+
+	// Identifiers of the connected controllers, as Controlify sees them.
+	static List<String> connected() {
+		if (broken) {
+			return List.of();
+		}
+
+		try {
+			var manager = Controlify.instance().getControllerManager().orElse(null);
+			return manager == null ? List.of()
+					: manager.getConnectedControllers().stream().map(ControllerEntity::uid).toList();
+		} catch (Throwable e) {
+			fail(e);
+			return List.of();
 		}
 	}
 

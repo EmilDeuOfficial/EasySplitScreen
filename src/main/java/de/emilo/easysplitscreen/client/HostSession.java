@@ -164,7 +164,7 @@ final class HostSession {
 		Settings.set(config);
 		// With keyboard and mouse for player 1 all controllers are player 2's, even one this client does not see.
 		String orderPad = pad != null ? pad : Lobby.hostPlaysWithPad() ? null : JoinOrder.ANY_PAD;
-		LOGGER.info("Order for {}: controller {}, connected {}", name, orderPad, Pads.connected());
+		LOGGER.info("Order for {}: controller {}, connected {}", name, orderPad, ControlifyBridge.connected());
 
 		try {
 			// A waiting client belongs to another name; names have their own game folders.

@@ -44,15 +44,13 @@ A waiting player 2 uses roughly 1.5 GB of memory. `profiles` holds the names off
 
 ### Joining
 
+Press Options (Start) on a controller that player 1 does not use. Controlify turns that button into the pause menu, so the mod replaces it with the name picker, which the controller then operates like any other menu:
+
 | Controller | Name picker |
 |---|---|
-| Options / Start | Open (on a controller player 1 is not using) |
-| D-pad or left stick | Move |
-| A / Cross | Choose |
-| B / Circle | Back |
-| X / Square | Delete a letter |
-| Y / Triangle | Upper or lower case |
-| Options / Start | Confirm a typed name |
+| D-pad or left stick | Move between the names |
+| A / Cross | Choose a name, or type a new one with Controlify's on-screen keyboard |
+| B / Circle | Cancel |
 
 ---
 

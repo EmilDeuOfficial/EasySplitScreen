@@ -48,7 +48,7 @@ public class EasySplitScreenClient implements ClientModInitializer {
 					ScreenAccess.set(minecraft, null);
 					HostSession.stop(minecraft);
 				} else {
-					ScreenAccess.set(minecraft, new JoinScreen());
+					ScreenAccess.set(minecraft, new JoinScreen(null));
 				}
 			}).bounds(8, 8, 120, 20).build());
 		});
@@ -76,7 +76,7 @@ public class EasySplitScreenClient implements ClientModInitializer {
 					}
 
 					// The chat closes after the command; open the picker once it has.
-					ScreenAccess.later(minecraft, () -> ScreenAccess.set(minecraft, new JoinScreen()));
+					ScreenAccess.later(minecraft, () -> ScreenAccess.set(minecraft, new JoinScreen(null)));
 					return true;
 				},
 				() -> {

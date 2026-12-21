@@ -1,13 +1,11 @@
 package de.emilo.easysplitscreen.client;
 
 import de.emilo.easysplitscreen.guest.SplitConfig;
-import de.emilo.easysplitscreen.join.JoinMenu;
 import de.emilo.easysplitscreen.join.PadRules;
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.List;
-import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.loader.api.FabricLoader;
 //? if >=1.21.9 {
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 //?} else {
@@ -27,8 +25,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Lets player 2 join like on a console: the start button of a free controller opens a name picker on
- * top of player 1's game, which keeps running.
+ * Lets player 2 join like on a console: the menu button of a controller that player 1 does not use opens the
+ * name picker. Controlify turns that button into the pause menu, so the pause menu is what is noticed here and
+ * replaced. Reading the controllers separately did not work: a second reader loses the controller as soon as
+ * Controlify opens it.
  */
 final class Lobby {
 	private static final int PREPARE_AFTER_TICKS = 20 * 8;
@@ -36,11 +36,12 @@ final class Lobby {
 	private static final int SETTLE_TICKS = 10;
 
 	private static final Logger LOGGER = LoggerFactory.getLogger("easysplitscreen");
+	/** Development only: a controller id that counts as having opened the pause menu, as a test cannot press a button. */
+	private static final String DEV_PAD = FabricLoader.getInstance().isDevelopmentEnvironment()
+			? System.getProperty("easysplitscreen.devPausePad") : null;
 	private static final Deque<String> RECENT_PADS = new ArrayDeque<>();
 	private static String hostPad;
-	private static JoinMenu menu;
-	private static String joiningPad;
-	private static int menuTicks;
+	private static boolean pauseWasOpen;
 	private static int worldTicks;
 	private static boolean preparedOnce;
 
@@ -63,7 +64,7 @@ final class Lobby {
 
 	/** A controller player 1 is not using, for player 2 when joining by mouse. */
 	static String freePad() {
-		return PadRules.freePad(hostPad, Pads.connected());
+		return PadRules.freePad(hostPad, ControlifyBridge.connected());
 	}
 
 	static boolean hostPlaysWithPad() {
@@ -71,8 +72,6 @@ final class Lobby {
 	}
 
 	private static void tick(Minecraft minecraft) {
-		List<Pads.Press> presses = Pads.poll();
-
 		if (minecraft.getSingleplayerServer() == null || minecraft.player == null) {
 			leaveWorld();
 			return;
@@ -82,25 +81,24 @@ final class Lobby {
 			ControlifyBridge.repairHost();
 		}
 
-		// Player 1's controller stays the same while a player is joining or playing.
-		if (menu == null && !HostSession.isActive()) {
-			updateHostPad();
+		boolean pauseOpen = ScreenAccess.current(minecraft) instanceof PauseScreen;
+
+		if (!HostSession.isActive()) {
+			if (pauseOpen && !pauseWasOpen) {
+				askedToJoin(minecraft);
+			} else if (!pauseOpen && !(ScreenAccess.current(minecraft) instanceof JoinScreen)) {
+				// Player 1's controller stays the same while a player is joining or playing.
+				updateHostPad();
+			}
 		}
 
-		for (Pads.Press press : presses) {
-			handle(minecraft, press);
-		}
+		pauseWasOpen = pauseOpen;
 
 		// Controlify must not let player 2's controller play as player 1.
-		if (menu != null || HostSession.isActive()) {
+		if (HostSession.isActive()) {
 			ControlifyBridge.pinHost(hostPad);
 		} else {
 			ControlifyBridge.releaseHost();
-		}
-
-		// The same button press may have opened player 1's pause menu just before.
-		if (menu != null && ++menuTicks < 10 && ScreenAccess.current(minecraft) instanceof PauseScreen) {
-			ScreenAccess.set(minecraft, null);
 		}
 
 		HostSession.tick(minecraft);
@@ -108,6 +106,20 @@ final class Lobby {
 		if (worldTicks > PREPARE_AFTER_TICKS && !preparedOnce && wantsPreparedGuest()) {
 			preparedOnce = true;
 			HostSession.prepare(minecraft);
+		}
+	}
+
+	/** The pause menu has just opened: a controller of player 2 made it, or player 1 pressed escape. */
+	private static void askedToJoin(Minecraft minecraft) {
+		if (DEV_PAD == null && !ControlifyBridge.playingWithController()) {
+			return;
+		}
+
+		String pad = PadRules.joiningPad(hostPad, DEV_PAD != null ? DEV_PAD : ControlifyBridge.currentPad());
+
+		if (pad != null) {
+			LOGGER.info("Controller {} asks to join", pad);
+			ScreenAccess.set(minecraft, new JoinScreen(pad));
 		}
 	}
 
@@ -119,7 +131,7 @@ final class Lobby {
 		}
 
 		boolean controller = Settings.get().playerOne() == SplitConfig.PlayerOne.CONTROLLER;
-		hostPad = PadRules.hostPad(controller, RECENT_PADS.getFirst(), Pads.connected());
+		hostPad = PadRules.hostPad(controller, RECENT_PADS.getFirst(), ControlifyBridge.connected());
 	}
 
 	private static boolean wantsPreparedGuest() {
@@ -134,32 +146,10 @@ final class Lobby {
 
 		worldTicks = 0;
 		preparedOnce = false;
-		menu = null;
+		pauseWasOpen = false;
 		hostPad = null;
 		RECENT_PADS.clear();
 		ControlifyBridge.releaseHost();
-	}
-
-	private static void handle(Minecraft minecraft, Pads.Press press) {
-		if (menu != null) {
-			if (press.pad().equals(joiningPad) && press.key() != null) {
-				JoinMenu.Result result = menu.press(press.key());
-
-				if (result != null) {
-					menu = null;
-
-					if (result.name() != null) {
-						HostSession.join(minecraft, result.name(), joiningPad, Map.of(), null);
-					}
-				}
-			}
-		} else if (press.key() == JoinMenu.Key.START && !press.pad().equals(hostPad) && !HostSession.isActive()) {
-			LOGGER.info("Controller {} asks to join", press.pad());
-			joiningPad = press.pad();
-			menu = new JoinMenu(Settings.get().profiles());
-			menuTicks = 0;
-			ScreenAccess.set(minecraft, null);
-		}
 	}
 
 	//? if >=26.1 {
@@ -167,66 +157,15 @@ final class Lobby {
 	//?} else {
 	/*private static void render(GuiGraphics graphics) {
 	*///?}
-		Minecraft minecraft = Minecraft.getInstance();
-		Font font = minecraft.font;
-
-		if (menu == null) {
-			if (HostSession.isJoining()) {
-				String text = Component.translatable("easysplitscreen.lobby.joining", Settings.get().guestName(),
-						HostSession.joiningSeconds()).getString();
-				panel(graphics, font, (graphics.guiWidth() - font.width(text)) / 2 - 6, 8, font.width(text) + 12, 16);
-				text(graphics, font, text, (graphics.guiWidth() - font.width(text)) / 2, 12, 0xFFFFFFFF);
-			}
-
+		if (!HostSession.isJoining()) {
 			return;
 		}
 
-		int width = 220;
-		int height = menu.typing() ? 108 : 40 + (menu.profiles().size() + 1) * 12;
-		int x = (graphics.guiWidth() - width) / 2;
-		int y = (graphics.guiHeight() - height) / 2;
-
-		panel(graphics, font, x, y, width, height);
-		text(graphics, font, Component.translatable("easysplitscreen.lobby.title").getString(), x + 8, y + 6, 0xFFFFD84D);
-
-		if (menu.typing()) {
-			renderKeyboard(graphics, font, x, y);
-		} else {
-			for (int line = 0; line <= menu.profiles().size(); line++) {
-				String text = line < menu.profiles().size()
-						? menu.profiles().get(line) : Component.translatable("easysplitscreen.lobby.new").getString();
-				int top = y + 20 + line * 12;
-
-				if (line == menu.index()) {
-					graphics.fill(x + 4, top - 2, x + width - 4, top + 10, 0xFF4A6FA5);
-				}
-
-				text(graphics, font, text, x + 8, top, 0xFFFFFFFF);
-			}
-		}
-
-		text(graphics, font, Component.translatable(menu.typing() ? "easysplitscreen.lobby.keys" : "easysplitscreen.lobby.choose")
-				.getString(), x + 8, y + height - 12, 0xFFAAAAAA);
-	}
-
-	//? if >=26.1 {
-	private static void renderKeyboard(GuiGraphicsExtractor graphics, Font font, int x, int y) {
-	//?} else {
-	/*private static void renderKeyboard(GuiGraphics graphics, Font font, int x, int y) {
-	*///?}
-		text(graphics, font, menu.typed() + "_", x + 8, y + 20, 0xFFFFFFFF);
-		String letters = menu.letters();
-
-		for (int i = 0; i < letters.length(); i++) {
-			int left = x + 10 + i % JoinMenu.COLUMNS * 20;
-			int top = y + 36 + i / JoinMenu.COLUMNS * 13;
-
-			if (i == menu.letter()) {
-				graphics.fill(left - 4, top - 2, left + 10, top + 10, 0xFF4A6FA5);
-			}
-
-			text(graphics, font, String.valueOf(letters.charAt(i)), left, top, 0xFFFFFFFF);
-		}
+		Font font = Minecraft.getInstance().font;
+		String text = Component.translatable("easysplitscreen.lobby.joining", Settings.get().guestName(),
+				HostSession.joiningSeconds()).getString();
+		panel(graphics, font, (graphics.guiWidth() - font.width(text)) / 2 - 6, 8, font.width(text) + 12, 16);
+		text(graphics, font, text, (graphics.guiWidth() - font.width(text)) / 2, 12, 0xFFFFFFFF);
 	}
 
 	//? if >=26.1 {

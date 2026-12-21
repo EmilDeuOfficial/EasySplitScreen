@@ -8,6 +8,8 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.server.IntegratedServer;
@@ -16,9 +18,6 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-//? if >=26.3 {
-import org.lwjgl.sdl.SDLGamepad;
-//?}
 import org.slf4j.LoggerFactory;
 
 /**
@@ -31,8 +30,6 @@ final class DevTest {
 	private static final String BENCH_ENV = "EASYSPLIT_BENCH";
 	private static final int SETTLE_TICKS = 20 * 30;
 	private static final int SECONDS = 20;
-	/** Use the real controllers of this computer and join as the pause menu does, without virtual ones. */
-	private static final boolean REAL_PADS = Boolean.getBoolean("easysplitscreen.devRealPads");
 
 	/** How often player 2 leaves and comes back during one run. */
 	private static final int ROUNDS = Integer.getInteger("easysplitscreen.devRounds", 1);
@@ -40,10 +37,6 @@ final class DevTest {
 	private static int ticks;
 	private static int step;
 	private static int rounds;
-//? if >=26.3 {
-	private static DevPad host;
-	private static DevPad guest;
-//?}
 
 	private DevTest() {
 	}
@@ -91,15 +84,6 @@ final class DevTest {
 	private static void tickHost(Minecraft minecraft) {
 		ticks++;
 
-//? if >=26.3 {
-		if (host != null) {
-			host.tick();
-		}
-
-		if (guest != null) {
-			guest.tick();
-		}
-//?}
 
 		switch (step) {
 			case 0 -> {
@@ -112,55 +96,34 @@ final class DevTest {
 			case 1 -> {
 				if (minecraft.level != null && minecraft.player != null && ticks > 100) {
 					prepareScene(minecraft);
-//? if >=26.3 {
-					if (!REAL_PADS) {
-						host = new DevPad(1);
-					}
-//?}
 					next();
 				}
 			}
-//? if >=26.3 {
 			case 2 -> {
-				if (REAL_PADS) {
-					// Like the pause menu: join with whichever controller is free now.
-					if (ticks == 20 * 40) {
-						log("Joining without telling a controller, free one would be " + Lobby.freePad() + " of " + Pads.connected());
-						HostSession.join(minecraft, "Player2", null, Map.of(), null);
-						step = 3;
-						next();
+				if (System.getProperty("easysplitscreen.devPausePad") != null) {
+					// A controller opens the pause menu; the lobby has to turn that into the name picker.
+					if (ticks == 20 * 5) {
+						ScreenAccess.set(minecraft, new PauseScreen(true));
+					} else if (ticks == 20 * 5 + 10) {
+						Screen current = ScreenAccess.current(minecraft);
+						log("Screen after a controller opened the pause menu: " + (current == null ? "none" : current.getClass().getSimpleName()));
+
+						if (current instanceof JoinScreen picker) {
+							picker.join(Settings.get().guestName());
+							step = 3;
+							next();
+						} else {
+							quit(minecraft);
+						}
 					}
-				} else if (ticks == 20) {
-					// Player 1 uses the first controller.
-					host.press(SDLGamepad.SDL_GAMEPAD_BUTTON_NORTH);
-				} else if (ticks == 40) {
-					// Without controller support in the game, the one controller there is joins as player 2.
-					guest = FabricLoader.getInstance().isModLoaded("controlify") ? new DevPad(2) : host;
-				} else if (ticks > 20 * 60) {
-					guest.press(SDLGamepad.SDL_GAMEPAD_BUTTON_START);
-					next();
-				}
-			}
-			case 3 -> {
-				if (ticks == 20) {
-					screenshot(minecraft);
-				} else if (ticks == 40) {
-					log("Second player confirms the name");
-					guest.press(SDLGamepad.SDL_GAMEPAD_BUTTON_SOUTH);
-					// The guest gets its environment at start, which may have happened already.
-					next();
-				}
-			}
-//?} else {
-/*			case 2 -> {
-				// Before 26.3 there are no virtual controllers: join directly, without the lobby screens.
-				if (ticks > 20 * 5) {
-					HostSession.join(minecraft, "Player2", null, Map.of(), null);
+				} else if (ticks > 20 * 5) {
+					// A test cannot press a controller button: join like the pause menu button does.
+					log("Joining; the free controller would be " + Lobby.freePad() + " of " + ControlifyBridge.connected());
+					HostSession.join(minecraft, Settings.get().guestName(), Lobby.freePad(), Map.of(), null);
 					step = 3;
 					next();
 				}
 			}
-*///?}
 			case 4 -> {
 				IntegratedServer server = minecraft.getSingleplayerServer();
 
@@ -206,8 +169,8 @@ final class DevTest {
 				if (ticks == 60) {
 					logWindow(minecraft, "3 s after player 2 left");
 				} else if (ticks > 20 * 20) {
-					log("Joining again with the free controller " + Lobby.freePad() + " of " + Pads.connected());
-					HostSession.join(minecraft, Settings.get().guestName(), REAL_PADS ? Lobby.freePad() : null, Map.of(), null);
+					log("Joining again; the free controller would be " + Lobby.freePad() + " of " + ControlifyBridge.connected());
+					HostSession.join(minecraft, Settings.get().guestName(), Lobby.freePad(), Map.of(), null);
 					next();
 				}
 			}
