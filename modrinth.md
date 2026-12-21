@@ -12,8 +12,6 @@ No second account needed. Sodium and Iris keep working for both players.
   <a href="https://ko-fi.com/emildeu"><img src="https://storage.ko-fi.com/cdn/kofi3.png?v=6" alt="Support me on Ko-fi" height="60"></a>
 </p>
 
----
-
 ### Features
 
 - **Join like on consoles** - press Options (Start) on a free controller, pick a name, done
